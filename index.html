@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04191f">
+<meta name="theme-color" content="#06353a">
 <title>مولتينا | قائمة الأسعار</title>
 <meta name="description" content="قائمة أسعار منتجات مولتينا - باتيسري وكافيه. منيو فرع العبور والفروع الأربعة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,14 +12,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23041a20'/%3E%3Cpath d='M30 62C30 42 39 32 50 32s20 10 20 30z' fill='%23d8b26a'/%3E%3C/svg%3E">
 <style>
   :root{
-    --ink:#04191f;
-    --teal:#062a33;
-    --teal-2:#0a3a45;
+    --ink:#06353a;
+    --teal:#0b4a4f;
+    --teal-2:#0f5f63;
     --gold:#d8b26a;
     --gold-l:#f4e0b0;
     --gold-d:#a9812f;
     --cream:#f6efe0;
-    --muted:#93b0b3;
+    --muted:#9cc4c2;
     --line:rgba(216,178,106,.28);
   }
   *{box-sizing:border-box}
@@ -31,8 +31,8 @@
     font-family:'Cairo',system-ui,sans-serif;
     background:
       radial-gradient(1100px 620px at 82% -12%, rgba(216,178,106,.15), transparent 62%),
-      radial-gradient(900px 520px at 6% 8%, rgba(18,92,104,.32), transparent 66%),
-      linear-gradient(180deg,#04191f 0%, #052730 45%, #041a21 100%);
+      radial-gradient(900px 520px at 6% 8%, rgba(24,130,128,.34), transparent 66%),
+      linear-gradient(180deg,#06353a 0%, #08403f 45%, #052e32 100%);
     background-attachment:fixed;
     -webkit-font-smoothing:antialiased;
   }
@@ -69,7 +69,7 @@
     border:1px solid var(--line);
     background:
       radial-gradient(130% 110% at 50% -10%, rgba(216,178,106,.16), transparent 58%),
-      linear-gradient(160deg,#0a3a45 0%,#062a33 45%,#041a21 100%);
+      linear-gradient(160deg,#0f5f63 0%,#0b4a4f 45%,#052e32 100%);
     box-shadow:0 34px 70px -40px #000, inset 0 1px 0 rgba(255,255,255,.05);
     transition:transform .4s cubic-bezier(.2,.7,.3,1),border-color .4s,box-shadow .4s}
   .branch:hover{transform:translateY(-5px);border-color:rgba(216,178,106,.72);
@@ -93,11 +93,11 @@
   .strip img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;border:1px solid rgba(216,178,106,.22);
     opacity:.95;transition:.4s;filter:brightness(1.12) saturate(1.06)}
   .strip img:hover{opacity:1;border-color:rgba(216,178,106,.6)}
-  .hero-foot{margin-top:34px;color:#6f8c90;font-size:12px;letter-spacing:.05em}
+  .hero-foot{margin-top:34px;color:#86aeab;font-size:12px;letter-spacing:.05em}
 
   /* ---------- menu view ---------- */
   .topbar{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:14px 18px;border-bottom:1px solid rgba(216,178,106,.16);background:rgba(4,25,31,.6)}
+    padding:14px 18px;border-bottom:1px solid rgba(216,178,106,.16);background:rgba(6,53,58,.6)}
   .back{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--gold-l);
     font-weight:700;font-size:13px;border:1px solid var(--line);padding:8px 14px;border-radius:999px;transition:.25s}
   .back:hover{background:rgba(216,178,106,.1);border-color:rgba(216,178,106,.6)}
@@ -114,22 +114,22 @@
     padding:11px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
   .search svg{flex:none;color:var(--gold)}
   .search input{flex:1;background:none;border:0;outline:0;color:var(--cream);font-family:inherit;font-size:15px;min-width:0}
-  .search input::placeholder{color:#759196}
+  .search input::placeholder{color:#7fa9a7}
 
   .chips{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:12px 18px;
-    margin-top:18px;background:rgba(4,25,31,.88);backdrop-filter:blur(14px);
+    margin-top:18px;background:rgba(6,53,58,.88);backdrop-filter:blur(14px);
     border-top:1px solid rgba(216,178,106,.12);border-bottom:1px solid rgba(216,178,106,.2);
     scrollbar-width:none;-ms-overflow-style:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{white-space:nowrap;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--gold-l);
     font-family:inherit;font-weight:700;font-size:13.5px;padding:9px 16px;border-radius:999px;transition:.25s}
   .chip:hover{background:rgba(216,178,106,.08)}
-  .chip.on{background:linear-gradient(180deg,#f7e6bb,#d8b26a 60%,#c19a4c);color:#062430;border-color:transparent;
+  .chip.on{background:linear-gradient(180deg,#f7e6bb,#d8b26a 60%,#c19a4c);color:#06302f;border-color:transparent;
     box-shadow:0 10px 24px -12px rgba(216,178,106,.9)}
 
   .sec{scroll-margin-top:64px;padding-top:6px}
   .plaque{position:relative;text-align:center;margin:40px 0 20px}
-  .plaque span{display:inline-block;padding:11px 40px;font-weight:900;font-size:clamp(16px,2.6vw,19px);color:#08252c;
+  .plaque span{display:inline-block;padding:11px 40px;font-weight:900;font-size:clamp(16px,2.6vw,19px);color:#06302f;
     background:linear-gradient(180deg,#fbeecb,#d8b26a 55%,#b98f3f);
     clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,15px 100%,0 50%);
     box-shadow:0 14px 30px -18px rgba(216,178,106,.9)}
@@ -143,7 +143,7 @@
   .item:hover{background:rgba(216,178,106,.06);border-color:rgba(216,178,106,.2)}
   .item .nm{font-size:15.5px;font-weight:600;color:#efe6d3;line-height:1.5}
   .item .dots{flex:1;border-bottom:1px dotted rgba(216,178,106,.42);min-width:14px;transform:translateY(-2px)}
-  .item .pr{flex:none;font-weight:900;font-size:15.5px;color:#08252c;padding:2px 12px;border-radius:9px;min-width:48px;text-align:center;
+  .item .pr{flex:none;font-weight:900;font-size:15.5px;color:#06302f;padding:2px 12px;border-radius:9px;min-width:48px;text-align:center;
     background:linear-gradient(180deg,#f9ecc9,#d8b26a 68%,#c8a25a);box-shadow:0 6px 14px -10px rgba(216,178,106,.9)}
   .item .cur{flex:none;font-size:10.5px;font-weight:700;color:#b9a173;margin-inline-start:5px;letter-spacing:.02em}
   .item.hi{background:linear-gradient(270deg,rgba(216,178,106,.16),rgba(216,178,106,.02));border-color:rgba(216,178,106,.34)}
@@ -173,13 +173,13 @@
   .bmap li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;
     background:rgba(255,255,255,.03);border:1px solid rgba(216,178,106,.14)}
   .bmap .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;
-    color:#08252c;background:linear-gradient(180deg,#f7e6bb,#d8b26a)}
+    color:#06302f;background:linear-gradient(180deg,#f7e6bb,#d8b26a)}
   .bmap p{margin:0;font-size:14px;line-height:1.7;color:#e9e0cd}
   .bmap a{display:inline-flex;align-items:center;gap:7px;margin-top:6px;text-decoration:none;color:var(--gold-l);font-weight:800;font-size:14px;direction:ltr}
   .bmap a svg{color:var(--gold)}
   .foot-logo{width:72px;height:72px;margin:0 auto 10px;opacity:.9}
-  .foot{text-align:center;color:#5d787c;font-size:11.5px;padding:34px 0 46px;line-height:1.9}
-  .foot b{color:#8fa9ac;font-weight:700}
+  .foot{text-align:center;color:#78a2a0;font-size:11.5px;padding:34px 0 46px;line-height:1.9}
+  .foot b{color:#a3c9c6;font-weight:700}
 
   .empty{text-align:center;color:var(--muted);padding:50px 0;font-size:15px}
 

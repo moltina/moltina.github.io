@@ -364,7 +364,7 @@ function menuView(m){
       </li>`).join('')}</ol>
     </div>` : '';
 
-  const contact = `<div class="contact">
+  const contact = m.branchesList ? '' : `<div class="contact">
       <h3>${m.branchesList ? 'للدليفري والاستفسار' : 'التواصل والدليفري'}</h3>
       <div class="row">${m.phones.map(p=>`<a href="tel:${p.num}">${phoneIco}${p.num}<em>${p.label}</em></a>`).join('')}</div>
     </div>`;

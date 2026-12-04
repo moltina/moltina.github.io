@@ -118,6 +118,7 @@ h2.h{font-size:17px;font-weight:800;margin:22px 2px 10px}
 .field input,.field textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;outline:0}
 .field input:focus,.field textarea:focus{border-color:var(--teal2)}
 .card.free{margin-top:12px;font-size:13.5px;background:var(--mint);border-color:transparent}.card.free .bar{height:6px;border-radius:6px;background:var(--card);margin-top:9px;overflow:hidden}.card.free .bar i{display:block;height:100%;background:var(--teal2);border-radius:6px}
+.item.wt{display:block}.item.wt .top{display:flex;align-items:center;gap:10px}.item.wt .nm{flex:1}.wrow{display:flex;gap:8px;margin-top:10px}.wb{flex:1;position:relative;background:var(--mint);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--teal)}.wb b{font-size:14px;font-weight:800}.wb span{font-size:11.5px;color:var(--muted);font-weight:600}.wb.on{background:var(--teal);color:#fff}.wb.on span{color:#cfe8e5}.wb i{position:absolute;top:-6px;left:-4px;font-style:normal;background:var(--gold);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center}
 .chg{background:var(--mint);color:var(--teal);font-weight:800;font-size:13.5px;padding:8px 16px;border-radius:999px}
 .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(226,244,241,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -213,6 +214,10 @@ const BRANCHES={
 };
 const ORDER=['obour','b1','b2','b3','b4'];
 let BRANCH,SECTIONS,ZONES,FREE_OVER,ITEMS;
+// أقسام بتتباع بالوزن (ربع / نص / كيلو) والسعر في المنيو للكيلو
+const WSEC=['sharqi','nawaem','zeyout','b-sharqi','b-zeyout'];const WL={'0.25':'ربع كيلو','0.5':'نص كيلو','1':'كيلو'};
+function fmt(n){return Number.isInteger(n)?String(n):String(Math.round(n*100)/100)}
+function LK(k){const p=k.split('@'),b=ITEMS[p[0]];if(!b)return null;if(p.length<2)return b;const w=+p[1];return {id:k,name:b.name,label:b.name+' · '+WL[p[1]],price:b.price*w,sec:b.sec}}
 const S=(function(){try{return JSON.parse(localStorage.getItem('mol-app')||'{}')}catch(e){return {}}})();
 S.name=S.name||'';S.addr=S.addr||'';S.note=S.note||'';
 function save(){try{localStorage.setItem('mol-app',JSON.stringify(S))}catch(e){}}
@@ -221,17 +226,19 @@ const N=n=>String(n);
 function setBranch(key){
  BRANCH=BRANCHES[key]||BRANCHES.obour;S.branch=BRANCH.key;SECTIONS=BRANCH.sections;ZONES=BRANCH.zones;FREE_OVER=BRANCH.freeOver;
  S.carts=S.carts||{};S.cart=S.carts[BRANCH.key]=S.carts[BRANCH.key]||{};
- ITEMS={};SECTIONS.forEach(s=>s.items.forEach((it,i)=>{ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title}}));
+ ITEMS={};SECTIONS.forEach(s=>s.items.forEach((it,i)=>{ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title,wt:WSEC.indexOf(s.id)>-1}}));
  cur=SECTIONS[0].id;
 }
 let page='home',cur='',q='';
 setBranch(S.branch);S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;
 const IC_PLUS='+';
 function count(){return Object.values(S.cart).reduce((a,b)=>a+b,0)}
-function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(ITEMS[k]?ITEMS[k].price*v:0),0)}
+function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(LK(k)?LK(k).price*v:0),0)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
-function itemHTML(it){const n=S.cart[it.id]||0;return `<div class="item"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
+function itemHTML(it){
+ if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt"><div class="top"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
+ const n=S.cart[it.id]||0;return `<div class="item"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
 function feeNow(){return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
@@ -258,31 +265,31 @@ function sections(){
 }
 function waText(){
  const lines=['طلب جديد من تطبيق مولتينا','الفرع: '+BRANCH.name,''];
- Object.entries(S.cart).forEach(([k,v])=>{const it=ITEMS[k];if(it)lines.push(`${v} × ${it.name} = ${it.price*v} ج.م`)});
- if(ZONES.length){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+sub()+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+(sub()+f)+' ج.م','')}
- else lines.push('','المجموع: '+sub()+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
+ Object.entries(S.cart).forEach(([k,v])=>{const it=LK(k);if(it)lines.push(`${v} × ${it.label||it.name} = ${fmt(it.price*v)} ج.م`)});
+ if(ZONES.length){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+fmt(sub()+f)+' ج.م','')}
+ else lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
  if(S.name)lines.push('الاسم: '+S.name);
  if(S.addr)lines.push('العنوان: '+S.addr);
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
 function cart(){
- const ids=Object.keys(S.cart).filter(k=>ITEMS[k]);
+ const ids=Object.keys(S.cart).filter(k=>LK(k));
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
  const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
  $('#p-cart').innerHTML=`
- <div class="card">${ids.map(k=>{const it=ITEMS[k],n=S.cart[k];return `<div class="line"><span class="nm">${it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${it.price*n}</bdi></span></div>`}).join('')}</div>
+ <div class="card">${ids.map(k=>{const it=LK(k),n=S.cart[k];return `<div class="line"><span class="nm">${it.label||it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${fmt(it.price*n)}</bdi></span></div>`}).join('')}</div>
  ${dl?`<button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
- <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${left+0.0001>left?Math.round(left*100)/100:left}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>`:''}
+ <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${fmt(Math.round(left*100)/100)}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>`:''}
  <div class="card" style="margin-top:12px">
   <label class="field" style="margin-top:0"><span>الاسم</span><input id="fn" value="${S.name.replace(/"/g,'&quot;')}" autocomplete="name"></label>
   <label class="field"><span>العنوان بالتفصيل</span><textarea id="fa" rows="2">${S.addr}</textarea></label>
   <label class="field"><span>ملاحظات (اختياري)</span><input id="fo" value="${S.note.replace(/"/g,'&quot;')}"></label>
  </div>
  <div class="card" style="margin-top:12px">
-  <div class="tot"><span>المجموع</span><b><bdi dir="ltr">${sub()}</bdi> ج.م</b></div>
+  <div class="tot"><span>المجموع</span><b><bdi dir="ltr">${fmt(sub())}</bdi> ج.م</b></div>
   ${dl?`<div class="tot"><span>التوصيل</span><b>${fee===null?'—':feeTxt(fee)}</b></div>
-  <div class="tot big"><span>الإجمالي</span><b>${fee===null?'—':`<bdi dir="ltr">${sub()+fee}</bdi> ج.م`}</b></div>`:`<div class="tot big"><span>الإجمالي</span><b><bdi dir="ltr">${sub()}</bdi> ج.م</b></div><div class="sub">التوصيل بيتأكد مع الفرع على واتساب</div>`}
+  <div class="tot big"><span>الإجمالي</span><b>${fee===null?'—':`<bdi dir="ltr">${fmt(sub()+fee)}</bdi> ج.م`}</b></div>`:`<div class="tot big"><span>الإجمالي</span><b><bdi dir="ltr">${fmt(sub())}</bdi> ج.م</b></div><div class="sub">التوصيل بيتأكد مع الفرع على واتساب</div>`}
  </div>
  <div style="margin-top:14px"><button class="btn wa" id="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.2L2 22l4.9-1.3A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-2.9.8.8-2.8-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.700-3.200c-.3-.5.3-.5.8-1.500.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.200.7.5-.1 1.600-.7 1.800-1.300s.2-1.100.2-1.300-.2-.2-.5-.4z"/></svg>ابعت الطلب على واتساب</button>
  <div class="hint">${dl&&fee===null?'اختار منطقة التوصيل الأول':'هيتفتح واتساب والطلب مكتوب جاهز'}</div></div>`;

@@ -6,10 +6,7 @@
 <meta name="theme-color" content="#0b4a4f">
 <title>مولتينا</title>
 <style>html,body{margin:0;height:100%;background:#0b4a4f}body{display:grid;place-items:center;font-family:system-ui,sans-serif}a{color:#f4e0b0;font-size:18px;text-decoration:none}</style>
-<script>
-// The bare domain opens the ordering app. Old menu deep links (#/obour, #/branches) still reach the old menu at /menu/.
-(function(){var h=location.hash,t=/^#\/(obour|branches)/.test(h)?'/menu/'+h:'/app/';location.replace(t)})();
-</script>
+<script>location.replace('/app/')</script>
 <noscript><meta http-equiv="refresh" content="0;url=/app/"></noscript>
 </head>
 <body><a href="/app/">فتح التطبيق</a></body>

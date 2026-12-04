@@ -117,6 +117,7 @@ h2.h{font-size:17px;font-weight:800;margin:22px 2px 10px}
 .field span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
 .field input,.field textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;outline:0}
 .field input:focus,.field textarea:focus{border-color:var(--teal2)}
+.card.free{margin-top:12px;font-size:13.5px;background:var(--mint);border-color:transparent}.card.free .bar{height:6px;border-radius:6px;background:#fff;margin-top:9px;overflow:hidden}.card.free .bar i{display:block;height:100%;background:var(--teal2);border-radius:6px}
 .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav.bar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11.5px;font-weight:700;color:var(--muted);position:relative}
@@ -167,16 +168,17 @@ nav.bar button.on::before{content:"";position:absolute;top:-7px;width:26px;heigh
  <button data-p="cart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h14l-1.6 9H7.6L6 7zM6 7 5 3H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>السلة<span class="badge" id="badge"></span></button>
  <button data-p="branches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>الفروع</button>
 </nav>
-<div class="sheet-bg" id="zsheet"><div class="sheet" role="dialog" aria-label="منطقة التوصيل"><div class="hd"><b>اختار منطقتك</b><button class="x" id="zx" aria-label="إغلاق">×</button></div><div class="bd" id="zlist"></div></div></div>
+<div class="sheet-bg" id="zsheet"><div class="sheet" role="dialog" aria-label="منطقة التوصيل"><div class="hd"><b>اختار منطقتك</b><span class="sub" style="flex:1;margin-inline-start:10px">توصيل مجاني فوق 200 ج.م</span><button class="x" id="zx" aria-label="إغلاق">×</button></div><div class="bd" id="zlist"></div></div></div>
 <div class="viewer" id="viewer"><div class="vt"><span>المنيو المطبوع</span><button class="x" id="vx" style="color:#fff;font-size:28px" aria-label="إغلاق">×</button></div><div class="vb" id="vbody"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const BRANCH={key:'obour',name:'فرع العبور',sub:"الحي الأول - أمام ستر العبور",wa:'201156698986',phones:[{"label": "دليفري", "num": "01156698986"}, {"label": "شكاوى واستفسار", "num": "01278657196"}, {"label": "استفسار", "num": "01152521564"}]};
 const SECTIONS=[{"id": "sharqi", "title": "ركن الشرقي", "items": [["كيلو شرقي سادة", 180], ["كيلو شرقي ميكس", 220], ["كيلو شرقي سبيشال", 260], ["شكلمة", 300], ["بقلاوة", 300], ["رموش", 220], ["الدلع موز", 220], ["عزيزية", 180], ["حبيبة", 260], ["هبة دبي", 260], ["مسخخة", 220], ["بسبوسة لوتس", 260], ["بسبوسة جالاكسي", 260], ["بسبوسة تركي", 220], ["بسبوسة روشيه", 260], ["جلاش سادة", 180], ["جلاش كريمة", 180], ["جلاش مكسرات", 260], ["رواني سادة", 180], ["رواني مانجا", 220], ["كنافة سادة", 180], ["كنافة كريمة", 180], ["كنافة صوابع بندق", 260], ["كنافة أساور", 260], ["كنافة مكسرات", 260], ["بسبوسة سادة", 180], ["بسبوسة بندق", 260], ["بسبوسة فستق", 260]]}, {"id": "gharbi", "title": "ركن الغربي", "items": [["قطعة جاتوه لوكس", 25], ["قطعة جاتوه سبيشال", 35], ["دستة جاتوه لوكس", 300], ["دستة جاتوه سبيشال", 420], ["تورتة مقاس 20", 250], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 400], ["تورتة فور سيزون", 420]]}, {"id": "muallyat", "title": "ركن المعلبات", "items": [["هبة دبي", 90], ["طاجن بطاطس", 60], ["تشيز بومب", 70], ["قشطوطة", 70], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["مولتن كيك", 70], ["ديسباسيتو كبير", 70], ["ديسباسيتو صغير", 40], ["بروفيت رول", 50], ["غندورة", 60], ["الدلع", 75], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40]]}, {"id": "nawaem", "title": "ركن النواعم", "items": [["كحك سادة", 250], ["كحك ملبن وعجوة", 250], ["بسكوت نشادر", 240], ["بسكويت برتقال", 240], ["بيتي فور ميكس", 300], ["صابليه لوكس", 350]]}, {"id": "zeyout", "title": "ركن الزيوت", "items": [["بلح الشام", 180], ["صوابع زينب", 180], ["زلابية", 180], ["طبق مشبك", 40]]}];
-const ZONES=[['الحي الأول',25],['الحي الثاني',35],['الحي الثالث',40],['الحي الرابع',40],['الحي الخامس',40],['الحي السادس',45],['الحي السابع',50],['الحي الثامن',45],['الحي التاسع',45],['الجولف',70],['الشباب',40],['عرابي',100],['الحرية',75],['الكرامة',90],['سكن مصر',80],['سوق العبور',80],['الحي الترفيهي',40],['امنحتب',100],['المجد',80],['الياقوت',150],['المنطقة الصناعية الأولى',70],['المنطقة الصناعية الثانية',60]];
+const ZONES=[['الحي الأول',25],['الحي الثاني',35],['الحي الثالث',40],['الحي الرابع',40],['الحي الخامس',40],['الحي السادس',45],['الحي السابع',50],['الحي الثامن',45],['الحي التاسع',45],['الشباب',40],['الحي الترفيهي',40]];
+const FREE_OVER=200;
 const PRINTED=[]; // روابط صور المنيو المطبوع، بتتضاف هنا
 const S=(function(){try{return JSON.parse(localStorage.getItem('mol-app')||'{}')}catch(e){return {}}})();
-S.cart=S.cart||{};S.zone=(S.zone===0||S.zone>0)?S.zone:null;S.name=S.name||'';S.addr=S.addr||'';S.note=S.note||'';
+S.cart=S.cart||{};S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;S.name=S.name||'';S.addr=S.addr||'';S.note=S.note||'';
 function save(){try{localStorage.setItem('mol-app',JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
 const N=n=>String(n);
@@ -188,6 +190,8 @@ function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(ITEMS[k]?ITEMS
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
 function itemHTML(it){const n=S.cart[it.id]||0;return `<div class="item"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
+function feeNow(){return S.zone===null?null:(sub()>FREE_OVER?0:ZONES[S.zone][1])}
+function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
 function home(){
  $('#p-home').innerHTML=`
@@ -214,7 +218,7 @@ function waText(){
  const lines=['طلب جديد من تطبيق مولتينا','الفرع: '+BRANCH.name,''];
  Object.entries(S.cart).forEach(([k,v])=>{const it=ITEMS[k];if(it)lines.push(`${v} × ${it.name} = ${it.price*v} ج.م`)});
  const z=ZONES[S.zone];
- lines.push('','المجموع: '+sub()+' ج.م','التوصيل ('+z[0]+'): '+z[1]+' ج.م','الإجمالي: '+(sub()+z[1])+' ج.م','');
+ const f=feeNow();lines.push('','المجموع: '+sub()+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+(sub()+f)+' ج.م','');
  if(S.name)lines.push('الاسم: '+S.name);
  if(S.addr)lines.push('العنوان: '+S.addr);
  if(S.note)lines.push('ملاحظات: '+S.note);
@@ -223,10 +227,11 @@ function waText(){
 function cart(){
  const ids=Object.keys(S.cart).filter(k=>ITEMS[k]);
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
- const fee=S.zone===null?null:ZONES[S.zone][1];
+ const fee=feeNow();const left=FREE_OVER-sub();
  $('#p-cart').innerHTML=`
  <div class="card">${ids.map(k=>{const it=ITEMS[k],n=S.cart[k];return `<div class="line"><span class="nm">${it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${it.price*n}</bdi></span></div>`}).join('')}</div>
- <button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee"><bdi dir="ltr">${fee}</bdi> ج.م</span>`}</button>
+ <button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
+ <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${left+0.0001>left?Math.round(left*100)/100:left}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>
  <div class="card" style="margin-top:12px">
   <label class="field" style="margin-top:0"><span>الاسم</span><input id="fn" value="${S.name.replace(/"/g,'&quot;')}" autocomplete="name"></label>
   <label class="field"><span>العنوان بالتفصيل</span><textarea id="fa" rows="2">${S.addr}</textarea></label>
@@ -234,7 +239,7 @@ function cart(){
  </div>
  <div class="card" style="margin-top:12px">
   <div class="tot"><span>المجموع</span><b><bdi dir="ltr">${sub()}</bdi> ج.م</b></div>
-  <div class="tot"><span>التوصيل</span><b>${fee===null?'—':`<bdi dir="ltr">${fee}</bdi> ج.م`}</b></div>
+  <div class="tot"><span>التوصيل</span><b>${fee===null?'—':feeTxt(fee)}</b></div>
   <div class="tot big"><span>الإجمالي</span><b>${fee===null?'—':`<bdi dir="ltr">${sub()+fee}</bdi> ج.م`}</b></div>
  </div>
  <div style="margin-top:14px"><button class="btn wa" id="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.2L2 22l4.9-1.3A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-2.9.8.8-2.8-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.700-3.200c-.3-.5.3-.5.8-1.500.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.200.7.5-.1 1.600-.7 1.800-1.300s.2-1.100.2-1.300-.2-.2-.5-.4z"/></svg>ابعت الطلب على واتساب</button>

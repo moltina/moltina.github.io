@@ -242,6 +242,7 @@
 })();
 </script>
 <!--PWA-END-->
+<style>/*APP-CSS*/.app-link{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px auto 0;max-width:420px;padding:15px 20px;border-radius:16px;border:1px solid rgba(216,178,106,.55);background:linear-gradient(180deg,#f4dd9b,#d8b26a);color:#2b2108;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.22)}.app-link svg{flex:none}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -371,7 +372,9 @@ function homeView(){
         </div>
       </a>
     </div>
-    
+    <!--APP-START: link to the ordering app. Remove this block to undo.-->
+    <a class="app-link" href="app/">اطلب أونلاين من التطبيق ${arrow}</a>
+    <!--APP-END-->
   </div>`;
 }
 

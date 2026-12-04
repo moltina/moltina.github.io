@@ -118,6 +118,7 @@ h2.h{font-size:17px;font-weight:800;margin:22px 2px 10px}
 .field input,.field textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;outline:0}
 .field input:focus,.field textarea:focus{border-color:var(--teal2)}
 .card.free{margin-top:12px;font-size:13.5px;background:var(--mint);border-color:transparent}.card.free .bar{height:6px;border-radius:6px;background:#fff;margin-top:9px;overflow:hidden}.card.free .bar i{display:block;height:100%;background:var(--teal2);border-radius:6px}
+.chg{background:var(--mint);color:var(--teal);font-weight:800;font-size:13.5px;padding:8px 16px;border-radius:999px}
 .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav.bar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11.5px;font-weight:700;color:var(--muted);position:relative}
@@ -168,44 +169,56 @@ nav.bar button.on::before{content:"";position:absolute;top:-7px;width:26px;heigh
  <button data-p="cart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h14l-1.6 9H7.6L6 7zM6 7 5 3H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>السلة<span class="badge" id="badge"></span></button>
  <button data-p="branches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>الفروع</button>
 </nav>
-<div class="sheet-bg" id="zsheet"><div class="sheet" role="dialog" aria-label="منطقة التوصيل"><div class="hd"><b>اختار منطقتك</b><span class="sub" style="flex:1;margin-inline-start:10px">توصيل مجاني فوق 200 ج.م</span><button class="x" id="zx" aria-label="إغلاق">×</button></div><div class="bd" id="zlist"></div></div></div>
+<div class="sheet-bg" id="zsheet"><div class="sheet" role="dialog" aria-label="منطقة التوصيل"><div class="hd"><b id="zt">اختار منطقتك</b><span class="sub" id="zs" style="flex:1;margin-inline-start:10px"></span><button class="x" id="zx" aria-label="إغلاق">×</button></div><div class="bd" id="zlist"></div></div></div>
 <div class="viewer" id="viewer"><div class="vt"><span>المنيو المطبوع</span><button class="x" id="vx" style="color:#fff;font-size:28px" aria-label="إغلاق">×</button></div><div class="vb" id="vbody"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const WA={obour:'201156698986'}; // رقم واتساب الطلبات لكل فرع، الفروع التانية بتتضاف هنا
-const BRANCH={key:'obour',name:'فرع العبور',sub:"الحي الأول - أمام ستر العبور",phones:[{"label": "دليفري", "num": "01156698986"}, {"label": "شكاوى واستفسار", "num": "01278657196"}, {"label": "استفسار", "num": "01152521564"}]};
-const SECTIONS=[{"id": "sharqi", "title": "ركن الشرقي", "items": [["كيلو شرقي سادة", 180], ["كيلو شرقي ميكس", 220], ["كيلو شرقي سبيشال", 260], ["شكلمة", 300], ["بقلاوة", 300], ["رموش", 220], ["الدلع موز", 220], ["عزيزية", 180], ["حبيبة", 260], ["هبة دبي", 260], ["مسخخة", 220], ["بسبوسة لوتس", 260], ["بسبوسة جالاكسي", 260], ["بسبوسة تركي", 220], ["بسبوسة روشيه", 260], ["جلاش سادة", 180], ["جلاش كريمة", 180], ["جلاش مكسرات", 260], ["رواني سادة", 180], ["رواني مانجا", 220], ["كنافة سادة", 180], ["كنافة كريمة", 180], ["كنافة صوابع بندق", 260], ["كنافة أساور", 260], ["كنافة مكسرات", 260], ["بسبوسة سادة", 180], ["بسبوسة بندق", 260], ["بسبوسة فستق", 260]]}, {"id": "gharbi", "title": "ركن الغربي", "items": [["قطعة جاتوه لوكس", 25], ["قطعة جاتوه سبيشال", 35], ["دستة جاتوه لوكس", 300], ["دستة جاتوه سبيشال", 420], ["تورتة مقاس 20", 250], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 400], ["تورتة فور سيزون", 420]]}, {"id": "muallyat", "title": "ركن المعلبات", "items": [["هبة دبي", 90], ["طاجن بطاطس", 60], ["تشيز بومب", 70], ["قشطوطة", 70], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["مولتن كيك", 70], ["ديسباسيتو كبير", 70], ["ديسباسيتو صغير", 40], ["بروفيت رول", 50], ["غندورة", 60], ["الدلع", 75], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40]]}, {"id": "nawaem", "title": "ركن النواعم", "items": [["كحك سادة", 250], ["كحك ملبن وعجوة", 250], ["بسكوت نشادر", 240], ["بسكويت برتقال", 240], ["بيتي فور ميكس", 300], ["صابليه لوكس", 350]]}, {"id": "zeyout", "title": "ركن الزيوت", "items": [["بلح الشام", 180], ["صوابع زينب", 180], ["زلابية", 180], ["طبق مشبك", 40]]}];
-const ZONES=[['الحي الأول',25],['الحي الثاني',35],['الحي الثالث',40],['الحي الرابع',40],['الحي الخامس',40],['الحي السادس',45],['الحي السابع',50],['الحي الثامن',45],['الحي التاسع',45],['الشباب',40],['الحي الترفيهي',40]];
-const FREE_OVER=200;
+// كل فرع له بياناته: رقم واتساب الطلبات، المنيو بأسعاره، مناطق التوصيل وحد التوصيل المجاني.
+// فرع جديد = سجل جديد هنا بس (zones فاضية = مفيش توصيل بالمناطق، freeOver:null = مفيش حد مجاني).
+const BRANCHES={
+ obour:{key:'obour',name:'فرع العبور',sub:"الحي الأول - أمام ستر العبور",wa:'201156698986',phones:[{"label": "دليفري", "num": "01156698986"}, {"label": "شكاوى واستفسار", "num": "01278657196"}, {"label": "استفسار", "num": "01152521564"}],freeOver:200,zones:[['الحي الأول',25],['الحي الثاني',35],['الحي الثالث',40],['الحي الرابع',40],['الحي الخامس',40],['الحي السادس',45],['الحي السابع',50],['الحي الثامن',45],['الحي التاسع',45],['الشباب',40],['الحي الترفيهي',40]],sections:[{"id": "sharqi", "title": "ركن الشرقي", "items": [["كيلو شرقي سادة", 180], ["كيلو شرقي ميكس", 220], ["كيلو شرقي سبيشال", 260], ["شكلمة", 300], ["بقلاوة", 300], ["رموش", 220], ["الدلع موز", 220], ["عزيزية", 180], ["حبيبة", 260], ["هبة دبي", 260], ["مسخخة", 220], ["بسبوسة لوتس", 260], ["بسبوسة جالاكسي", 260], ["بسبوسة تركي", 220], ["بسبوسة روشيه", 260], ["جلاش سادة", 180], ["جلاش كريمة", 180], ["جلاش مكسرات", 260], ["رواني سادة", 180], ["رواني مانجا", 220], ["كنافة سادة", 180], ["كنافة كريمة", 180], ["كنافة صوابع بندق", 260], ["كنافة أساور", 260], ["كنافة مكسرات", 260], ["بسبوسة سادة", 180], ["بسبوسة بندق", 260], ["بسبوسة فستق", 260]]}, {"id": "gharbi", "title": "ركن الغربي", "items": [["قطعة جاتوه لوكس", 25], ["قطعة جاتوه سبيشال", 35], ["دستة جاتوه لوكس", 300], ["دستة جاتوه سبيشال", 420], ["تورتة مقاس 20", 250], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 400], ["تورتة فور سيزون", 420]]}, {"id": "muallyat", "title": "ركن المعلبات", "items": [["هبة دبي", 90], ["طاجن بطاطس", 60], ["تشيز بومب", 70], ["قشطوطة", 70], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["مولتن كيك", 70], ["ديسباسيتو كبير", 70], ["ديسباسيتو صغير", 40], ["بروفيت رول", 50], ["غندورة", 60], ["الدلع", 75], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40]]}, {"id": "nawaem", "title": "ركن النواعم", "items": [["كحك سادة", 250], ["كحك ملبن وعجوة", 250], ["بسكوت نشادر", 240], ["بسكويت برتقال", 240], ["بيتي فور ميكس", 300], ["صابليه لوكس", 350]]}, {"id": "zeyout", "title": "ركن الزيوت", "items": [["بلح الشام", 180], ["صوابع زينب", 180], ["زلابية", 180], ["طبق مشبك", 40]]}]},
+ b1:{key:'b1',name:'فرع 1',sub:"شارع إبراهيم الخليل بجوار هايبر بيم، مدينة قباء، جسر السويس",wa:'201104658106',phones:[{"label":"فرع 1","num":"01104658106"}],freeOver:null,zones:[],sections:[{"id": "b-sharqi", "title": "قسم الشرقي", "items": [["كنافة كريمة", 160], ["كنافة سادة", 160], ["كنافة صوابع بندق", 240], ["كنافة أساور", 240], ["كنافة مانجا", 200], ["كنافة مكسرات", 240], ["رواني سادة", 160], ["رواني مانجا", 200], ["بقلاوة", 300], ["بسبوسة سادة", 160], ["بسبوسة بندق", 240], ["بسبوسة فستق", 240], ["بسبوسة جالاكسي", 240], ["بسبوسة لوتس", 240], ["بسبوسة روشيه", 240], ["بسبوسة تركي", 200], ["جلاش سادة", 160], ["جلاش كريمة", 160], ["جلاش مكسرات", 240], ["شكلمة", 300], ["رموش", 200], ["لينزا", 180], ["عزيزية", 160], ["شهد الملكة", 160], ["الدلع موز", 200], ["هريسة", 220], ["حبيبة", 240], ["هبة دبي", 240], ["مسخخة", 200]]}, {"id": "b-gharbi", "title": "قسم الغربي", "items": [["تورتة مقاس 20", 240], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 380], ["قلب كبير", 380], ["قلب صغير", 270], ["تورتة فور سيزون", 400], ["دستة جاتوه لوكس", 275], ["ميلفيه", 35], ["إكلير", 35], ["سويسرول", 35], ["تارت", 35], ["قطعة سوبر لوكس", 35], ["قطعة جاتوه", 25]]}, {"id": "b-muallyat", "title": "قسم المعلبات", "items": [["الدلع", 70], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["شوكليت فلوتس", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["مولتن كيك", 65], ["ديسباسيتو", 70], ["قشطوطة", 70], ["قشطوطة أرز بلبن", 70], ["غرقان", 70], ["بروفيت رول", 55], ["غندورة", 65], ["هبة دبي", 85], ["تشيز بومب", 65], ["كشري كبير", 70]]}, {"id": "b-mishkal", "title": "المشكل", "items": [["مشكل سادة", 160], ["مشكل ميكس", 200], ["مشكل لوكس", 240]]}, {"id": "b-zeyout", "title": "الزيوت", "items": [["بلح الشام", 160], ["صوابع زينب", 160], ["زلابية", 160], ["طبق مشبك", 35]]}]},
+ b2:{key:'b2',name:'فرع 2',sub:"شارع الخصوص العمومي أمام هايبر البحر",wa:'201065228242',phones:[{"label":"فرع 2","num":"01065228242"}],freeOver:null,zones:[],sections:[{"id": "b-sharqi", "title": "قسم الشرقي", "items": [["كنافة كريمة", 160], ["كنافة سادة", 160], ["كنافة صوابع بندق", 240], ["كنافة أساور", 240], ["كنافة مانجا", 200], ["كنافة مكسرات", 240], ["رواني سادة", 160], ["رواني مانجا", 200], ["بقلاوة", 300], ["بسبوسة سادة", 160], ["بسبوسة بندق", 240], ["بسبوسة فستق", 240], ["بسبوسة جالاكسي", 240], ["بسبوسة لوتس", 240], ["بسبوسة روشيه", 240], ["بسبوسة تركي", 200], ["جلاش سادة", 160], ["جلاش كريمة", 160], ["جلاش مكسرات", 240], ["شكلمة", 300], ["رموش", 200], ["لينزا", 180], ["عزيزية", 160], ["شهد الملكة", 160], ["الدلع موز", 200], ["هريسة", 220], ["حبيبة", 240], ["هبة دبي", 240], ["مسخخة", 200]]}, {"id": "b-gharbi", "title": "قسم الغربي", "items": [["تورتة مقاس 20", 240], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 380], ["قلب كبير", 380], ["قلب صغير", 270], ["تورتة فور سيزون", 400], ["دستة جاتوه لوكس", 275], ["ميلفيه", 35], ["إكلير", 35], ["سويسرول", 35], ["تارت", 35], ["قطعة سوبر لوكس", 35], ["قطعة جاتوه", 25]]}, {"id": "b-muallyat", "title": "قسم المعلبات", "items": [["الدلع", 70], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["شوكليت فلوتس", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["مولتن كيك", 65], ["ديسباسيتو", 70], ["قشطوطة", 70], ["قشطوطة أرز بلبن", 70], ["غرقان", 70], ["بروفيت رول", 55], ["غندورة", 65], ["هبة دبي", 85], ["تشيز بومب", 65], ["كشري كبير", 70]]}, {"id": "b-mishkal", "title": "المشكل", "items": [["مشكل سادة", 160], ["مشكل ميكس", 200], ["مشكل لوكس", 240]]}, {"id": "b-zeyout", "title": "الزيوت", "items": [["بلح الشام", 160], ["صوابع زينب", 160], ["زلابية", 160], ["طبق مشبك", 35]]}]},
+ b3:{key:'b3',name:'فرع 3',sub:"شارع العشرين تقاطع شارع البرج خلف حديقة بدر، جسر السويس",wa:'201141224200',phones:[{"label":"فرع 3","num":"01141224200"}],freeOver:null,zones:[],sections:[{"id": "b-sharqi", "title": "قسم الشرقي", "items": [["كنافة كريمة", 160], ["كنافة سادة", 160], ["كنافة صوابع بندق", 240], ["كنافة أساور", 240], ["كنافة مانجا", 200], ["كنافة مكسرات", 240], ["رواني سادة", 160], ["رواني مانجا", 200], ["بقلاوة", 300], ["بسبوسة سادة", 160], ["بسبوسة بندق", 240], ["بسبوسة فستق", 240], ["بسبوسة جالاكسي", 240], ["بسبوسة لوتس", 240], ["بسبوسة روشيه", 240], ["بسبوسة تركي", 200], ["جلاش سادة", 160], ["جلاش كريمة", 160], ["جلاش مكسرات", 240], ["شكلمة", 300], ["رموش", 200], ["لينزا", 180], ["عزيزية", 160], ["شهد الملكة", 160], ["الدلع موز", 200], ["هريسة", 220], ["حبيبة", 240], ["هبة دبي", 240], ["مسخخة", 200]]}, {"id": "b-gharbi", "title": "قسم الغربي", "items": [["تورتة مقاس 20", 240], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 380], ["قلب كبير", 380], ["قلب صغير", 270], ["تورتة فور سيزون", 400], ["دستة جاتوه لوكس", 275], ["ميلفيه", 35], ["إكلير", 35], ["سويسرول", 35], ["تارت", 35], ["قطعة سوبر لوكس", 35], ["قطعة جاتوه", 25]]}, {"id": "b-muallyat", "title": "قسم المعلبات", "items": [["الدلع", 70], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["شوكليت فلوتس", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["مولتن كيك", 65], ["ديسباسيتو", 70], ["قشطوطة", 70], ["قشطوطة أرز بلبن", 70], ["غرقان", 70], ["بروفيت رول", 55], ["غندورة", 65], ["هبة دبي", 85], ["تشيز بومب", 65], ["كشري كبير", 70]]}, {"id": "b-mishkal", "title": "المشكل", "items": [["مشكل سادة", 160], ["مشكل ميكس", 200], ["مشكل لوكس", 240]]}, {"id": "b-zeyout", "title": "الزيوت", "items": [["بلح الشام", 160], ["صوابع زينب", 160], ["زلابية", 160], ["طبق مشبك", 35]]}]},
+ b4:{key:'b4',name:'فرع 4',sub:"3 شارع 27 أمام بيتزا الدمياطي، محطة برتي، النزهة 2",wa:'201105217506',phones:[{"label":"فرع 4","num":"01105217506"}],freeOver:null,zones:[],sections:[{"id": "b-sharqi", "title": "قسم الشرقي", "items": [["كنافة كريمة", 160], ["كنافة سادة", 160], ["كنافة صوابع بندق", 240], ["كنافة أساور", 240], ["كنافة مانجا", 200], ["كنافة مكسرات", 240], ["رواني سادة", 160], ["رواني مانجا", 200], ["بقلاوة", 300], ["بسبوسة سادة", 160], ["بسبوسة بندق", 240], ["بسبوسة فستق", 240], ["بسبوسة جالاكسي", 240], ["بسبوسة لوتس", 240], ["بسبوسة روشيه", 240], ["بسبوسة تركي", 200], ["جلاش سادة", 160], ["جلاش كريمة", 160], ["جلاش مكسرات", 240], ["شكلمة", 300], ["رموش", 200], ["لينزا", 180], ["عزيزية", 160], ["شهد الملكة", 160], ["الدلع موز", 200], ["هريسة", 220], ["حبيبة", 240], ["هبة دبي", 240], ["مسخخة", 200]]}, {"id": "b-gharbi", "title": "قسم الغربي", "items": [["تورتة مقاس 20", 240], ["تورتة مقاس 24", 350], ["تورتة مقاس 26", 380], ["قلب كبير", 380], ["قلب صغير", 270], ["تورتة فور سيزون", 400], ["دستة جاتوه لوكس", 275], ["ميلفيه", 35], ["إكلير", 35], ["سويسرول", 35], ["تارت", 35], ["قطعة سوبر لوكس", 35], ["قطعة جاتوه", 25]]}, {"id": "b-muallyat", "title": "قسم المعلبات", "items": [["الدلع", 70], ["تشيز كيك", 45], ["شوكليت كيك", 45], ["ريد فيلفيت", 45], ["هاني كيك", 45], ["شوكليت فلوتس", 45], ["طاجن نوتيلا", 50], ["جميع الكب كيك", 40], ["كنافة مانجا", 40], ["كنافة نوتيلا", 40], ["أرز بلبن سادة", 25], ["أرز بلبن لوتس ونوتيلا", 35], ["مولتن كيك", 65], ["ديسباسيتو", 70], ["قشطوطة", 70], ["قشطوطة أرز بلبن", 70], ["غرقان", 70], ["بروفيت رول", 55], ["غندورة", 65], ["هبة دبي", 85], ["تشيز بومب", 65], ["كشري كبير", 70]]}, {"id": "b-mishkal", "title": "المشكل", "items": [["مشكل سادة", 160], ["مشكل ميكس", 200], ["مشكل لوكس", 240]]}, {"id": "b-zeyout", "title": "الزيوت", "items": [["بلح الشام", 160], ["صوابع زينب", 160], ["زلابية", 160], ["طبق مشبك", 35]]}]},
+};
+const ORDER=['obour','b1','b2','b3','b4'];
+let BRANCH,SECTIONS,ZONES,FREE_OVER,ITEMS;
 const PRINTED=[]; // روابط صور المنيو المطبوع، بتتضاف هنا
 const S=(function(){try{return JSON.parse(localStorage.getItem('mol-app')||'{}')}catch(e){return {}}})();
-S.cart=S.cart||{};S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;S.name=S.name||'';S.addr=S.addr||'';S.note=S.note||'';
+S.name=S.name||'';S.addr=S.addr||'';S.note=S.note||'';
 function save(){try{localStorage.setItem('mol-app',JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
 const N=n=>String(n);
-const ITEMS={};SECTIONS.forEach(s=>s.items.forEach((it,i)=>{ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title}}));
-let page='home',cur=SECTIONS[0].id,q='';
+function setBranch(key){
+ BRANCH=BRANCHES[key]||BRANCHES.obour;S.branch=BRANCH.key;SECTIONS=BRANCH.sections;ZONES=BRANCH.zones;FREE_OVER=BRANCH.freeOver;
+ S.carts=S.carts||{};S.cart=S.carts[BRANCH.key]=S.carts[BRANCH.key]||{};
+ ITEMS={};SECTIONS.forEach(s=>s.items.forEach((it,i)=>{ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title}}));
+ cur=SECTIONS[0].id;
+}
+let page='home',cur='',q='';
+setBranch(S.branch);S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;
 const IC_PLUS='+';
 function count(){return Object.values(S.cart).reduce((a,b)=>a+b,0)}
 function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(ITEMS[k]?ITEMS[k].price*v:0),0)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
 function itemHTML(it){const n=S.cart[it.id]||0;return `<div class="item"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
-function feeNow(){return S.zone===null?null:(sub()>FREE_OVER?0:ZONES[S.zone][1])}
+function feeNow(){return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
 function home(){
  $('#p-home').innerHTML=`
- <div class="card row"><div class="grow"><div class="lbl">الفرع الحالي</div><div class="val">${BRANCH.name}</div><div class="sub">${BRANCH.sub}</div></div><button class="link" data-go="branches">الفروع</button></div>
+ <div class="card row"><div class="grow"><div class="lbl">الفرع الحالي</div><div class="val">${BRANCH.name}</div><div class="sub">${BRANCH.sub}</div></div><button class="chg" id="chg">تغيير</button></div>
  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b8688" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hq" type="search" placeholder="دوّر على صنف…" autocomplete="off"></label>
- <button class="card zone row" id="hz"><div class="grow"><div class="lbl">التوصيل لمنطقة</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${S.zone===null?'<span class="link">عرض الأسعار</span>':`<span class="fee"><bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م</span>`}</button>
+ ${ZONES.length?`<button class="card zone row" id="hz"><div class="grow"><div class="lbl">التوصيل لمنطقة</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${S.zone===null?'<span class="link">عرض الأسعار</span>':`<span class="fee"><bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م</span>`}</button>`:`<div class="card" style="margin-top:12px"><div class="lbl">التوصيل</div><div class="sub" style="font-size:13.5px">مناطق وأسعار التوصيل بتتأكد مع الفرع على واتساب</div></div>`}
  <button class="card zone row" id="hp"><div class="grow"><div class="val" style="font-size:15px">المنيو المطبوع</div><div class="sub">شوف صور المنيو كاملة</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14777a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg></button>
  <h2 class="h">الأقسام</h2>
  <div class="tiles">${SECTIONS.map(s=>`<button class="tile" data-sec="${s.id}"><b>${s.title}</b><span>${s.items.length} صنف</span></button>`).join('')}</div>`;
  $('#hq').addEventListener('keydown',e=>{if(e.key==='Enter'){q=e.target.value.trim();go('sections')}});
  $('#hq').addEventListener('input',e=>{q=e.target.value.trim()});
  $('#hq').addEventListener('search',e=>{q=e.target.value.trim();if(q)go('sections')});
- $('#hz').onclick=openZ;$('#hp').onclick=openV;
+ if($('#hz'))$('#hz').onclick=openZ;$('#hp').onclick=openV;$('#chg').onclick=openB;
 }
 function sections(){
  const chips=SECTIONS.map(s=>`<button class="chip${s.id===cur&&!q?' on':''}" data-chip="${s.id}">${s.title}<i>${s.items.length}</i></button>`).join('');
@@ -218,8 +231,8 @@ function sections(){
 function waText(){
  const lines=['طلب جديد من تطبيق مولتينا','الفرع: '+BRANCH.name,''];
  Object.entries(S.cart).forEach(([k,v])=>{const it=ITEMS[k];if(it)lines.push(`${v} × ${it.name} = ${it.price*v} ج.م`)});
- const z=ZONES[S.zone];
- const f=feeNow();lines.push('','المجموع: '+sub()+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+(sub()+f)+' ج.م','');
+ if(ZONES.length){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+sub()+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+(sub()+f)+' ج.م','')}
+ else lines.push('','المجموع: '+sub()+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
  if(S.name)lines.push('الاسم: '+S.name);
  if(S.addr)lines.push('العنوان: '+S.addr);
  if(S.note)lines.push('ملاحظات: '+S.note);
@@ -228,11 +241,11 @@ function waText(){
 function cart(){
  const ids=Object.keys(S.cart).filter(k=>ITEMS[k]);
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
- const fee=feeNow();const left=FREE_OVER-sub();
+ const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
  $('#p-cart').innerHTML=`
  <div class="card">${ids.map(k=>{const it=ITEMS[k],n=S.cart[k];return `<div class="line"><span class="nm">${it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${it.price*n}</bdi></span></div>`}).join('')}</div>
- <button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
- <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${left+0.0001>left?Math.round(left*100)/100:left}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>
+ ${dl?`<button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
+ <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${left+0.0001>left?Math.round(left*100)/100:left}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>`:''}
  <div class="card" style="margin-top:12px">
   <label class="field" style="margin-top:0"><span>الاسم</span><input id="fn" value="${S.name.replace(/"/g,'&quot;')}" autocomplete="name"></label>
   <label class="field"><span>العنوان بالتفصيل</span><textarea id="fa" rows="2">${S.addr}</textarea></label>
@@ -240,20 +253,20 @@ function cart(){
  </div>
  <div class="card" style="margin-top:12px">
   <div class="tot"><span>المجموع</span><b><bdi dir="ltr">${sub()}</bdi> ج.م</b></div>
-  <div class="tot"><span>التوصيل</span><b>${fee===null?'—':feeTxt(fee)}</b></div>
-  <div class="tot big"><span>الإجمالي</span><b>${fee===null?'—':`<bdi dir="ltr">${sub()+fee}</bdi> ج.م`}</b></div>
+  ${dl?`<div class="tot"><span>التوصيل</span><b>${fee===null?'—':feeTxt(fee)}</b></div>
+  <div class="tot big"><span>الإجمالي</span><b>${fee===null?'—':`<bdi dir="ltr">${sub()+fee}</bdi> ج.م`}</b></div>`:`<div class="tot big"><span>الإجمالي</span><b><bdi dir="ltr">${sub()}</bdi> ج.م</b></div><div class="sub">التوصيل بيتأكد مع الفرع على واتساب</div>`}
  </div>
  <div style="margin-top:14px"><button class="btn wa" id="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.2L2 22l4.9-1.3A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-2.9.8.8-2.8-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.700-3.200c-.3-.5.3-.5.8-1.500.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.200.7.5-.1 1.600-.7 1.800-1.300s.2-1.100.2-1.300-.2-.2-.5-.4z"/></svg>ابعت الطلب على واتساب</button>
- <div class="hint">${fee===null?'اختار منطقة التوصيل الأول':'هيتفتح واتساب والطلب مكتوب جاهز'}</div></div>`;
- $('#cz').onclick=openZ;
+ <div class="hint">${dl&&fee===null?'اختار منطقة التوصيل الأول':'هيتفتح واتساب والطلب مكتوب جاهز'}</div></div>`;
+ if($('#cz'))$('#cz').onclick=openZ;
  $('#fn').oninput=e=>{S.name=e.target.value;save()};$('#fa').oninput=e=>{S.addr=e.target.value;save()};$('#fo').oninput=e=>{S.note=e.target.value;save()};
- $('#send').onclick=()=>{if(S.zone===null){openZ();toast('اختار منطقة التوصيل');return}location.href='https://wa.me/'+WA[BRANCH.key]+'?text='+encodeURIComponent(waText())};
+ $('#send').onclick=()=>{if(ZONES.length&&S.zone===null){openZ();toast('اختار منطقة التوصيل');return}location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(waText())};
 }
-function branches(){
- $('#p-branches').innerHTML=`<div class="card bcard sel"><div class="row"><div class="grow"><div class="val">${BRANCH.name}</div><div class="sub">${BRANCH.sub}</div></div><span class="link">الفرع الحالي</span></div><div class="phones">${BRANCH.phones.map(p=>`<a href="tel:${p.num}">${p.num}<em>${p.label}</em></a>`).join('')}</div></div>
- <div class="hint" style="margin-top:14px">باقي الفروع هتتضاف قريب</div>`;
-}
+function branchCard(k){const b=BRANCHES[k],on=b.key===BRANCH.key;return `<div class="card bcard${on?' sel':''}" style="margin-bottom:10px"><div class="row"><div class="grow"><div class="val">${b.name}</div><div class="sub">${b.sub}</div></div>${on?'<span class="link">الفرع الحالي</span>':`<button class="chg" data-b="${b.key}">اختيار</button>`}</div><div class="phones">${b.phones.map(p=>`<a href="tel:${p.num}">${p.num}<em>${p.label}</em></a>`).join('')}</div></div>`}
+function branches(){$('#p-branches').innerHTML=ORDER.map(branchCard).join('')}
+function openB(){$('#zt').textContent='اختار الفرع';$('#zs').textContent='';$('#zlist').innerHTML=ORDER.map(k=>{const b=BRANCHES[k];return `<button class="zrow${b.key===BRANCH.key?' on':''}" data-b="${b.key}"><span>${b.name}<br><small style="font-weight:600;color:var(--muted);font-size:12px">${b.sub}</small></span></button>`}).join('');$('#zsheet').classList.add('on')}
 function openZ(){
+ $('#zt').textContent='اختار منطقتك';$('#zs').textContent=FREE_OVER!==null?'توصيل مجاني فوق '+FREE_OVER+' ج.م':'';
  $('#zlist').innerHTML=ZONES.map((z,i)=>`<button class="zrow${S.zone===i?' on':''}" data-z="${i}"><span>${z[0]}</span><span class="fee"><bdi dir="ltr">${z[1]}</bdi> <small>ج.م</small></span></button>`).join('');
  $('#zsheet').classList.add('on');
 }
@@ -269,18 +282,19 @@ function upd(){
  scrollTo(0,y);
 }
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-d],[data-go],[data-sec],[data-chip],[data-z],[data-p]');if(!t)return;
+ const t=e.target.closest('[data-d],[data-go],[data-sec],[data-chip],[data-z],[data-p],[data-b]');if(!t)return;
  if(t.dataset.d){setQty(t.dataset.id,+t.dataset.d);if(t.dataset.d==='1'&&!S.cart[t.dataset.id]===false&&S.cart[t.dataset.id]===1)toast('اتضاف للسلة')}
  else if(t.dataset.go){go(t.dataset.go)}
  else if(t.dataset.sec){cur=t.dataset.sec;q='';go('sections')}
  else if(t.dataset.chip){cur=t.dataset.chip;q='';upd()}
  else if(t.dataset.z!==undefined){S.zone=+t.dataset.z;save();$('#zsheet').classList.remove('on');upd()}
  else if(t.dataset.p){go(t.dataset.p)}
+ else if(t.dataset.b){if(t.dataset.b!==BRANCH.key){setBranch(t.dataset.b);S.zone=null;q='';save();toast('اتغير الفرع: '+BRANCH.name)}$('#zsheet').classList.remove('on');go('home')}
 });
 $('#zx').onclick=()=>$('#zsheet').classList.remove('on');
 $('#zsheet').addEventListener('click',e=>{if(e.target.id==='zsheet')e.target.classList.remove('on')});
 $('#vx').onclick=()=>$('#viewer').classList.remove('on');
-$('#hbranch').onclick=()=>go('branches');
+$('#hbranch').onclick=openB;
 go('home');
 </script>
 </body>

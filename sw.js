@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='7254ce9dd5';
+const BUILD='2d56fbbe83';
 const CACHE='menu-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
@@ -13,6 +13,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;
   if(r.method!=='GET') return;
   const u=new URL(r.url);
+  if(u.origin===location.origin&&u.pathname.indexOf('/app/')===0) return; // the ordering app has its own service worker
   if(r.mode==='navigate'){
     // network first (so updates are never stuck), cache when the network is slow or gone
     e.respondWith((async()=>{

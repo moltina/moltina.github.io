@@ -428,6 +428,7 @@ function bindMenu(){
   window.__spy = onScroll;
   window.addEventListener('scroll', onScroll, {passive:true});
 
+  const NZ=s=>String(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'').toLowerCase(); 
   const q = document.getElementById('q');
   if(q){
     q.addEventListener('input', ()=>{
@@ -436,7 +437,7 @@ function bindMenu(){
       secs.forEach(s=>{
         let any = false;
         s.querySelectorAll('.item').forEach(it=>{
-          const hit = !v || it.dataset.name.includes(v);
+          const hit = !v || NZ(it.dataset.name).includes(NZ(v));
           it.style.display = hit ? '' : 'none';
           if(hit) any = true;
         });

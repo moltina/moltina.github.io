@@ -89,6 +89,7 @@ td b{font-weight:800}
     <p class="sub">دخول خاص بإدارة مولتينا</p>
     <label>اسم المستخدم<input id="u" name="username" autocomplete="username" dir="ltr"></label>
     <label>الباسورد<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr"></label>
+    <label id="p2wrap" class="hide">تأكيد الباسورد<input id="p2" name="password2" type="password" autocomplete="new-password" dir="ltr"></label>
     <button id="go" type="submit">دخول</button>
     <p class="err" id="err"></p>
   </form>
@@ -141,7 +142,7 @@ td b{font-weight:800}
 
     <div class="note">
       <b>الأرقام دي معناها إيه:</b> التطبيق بيسجل الطلب لحظة ما العميل يدوس «ابعت الطلب على واتساب» — يعني العميل كتب اسمه وموبايله وجهّز السلة، والطلب اتفتح على واتساب الفرع. تأكيد إنه بعت الرسالة فعلاً بيحصل جوه واتساب ومش التطبيق اللي بيشوفه، فاعتبرها «طلبات جاهزة للفرع» ومطابقتها مع رسايل واتساب بتأكد الباقي.<br>
-      البيانات كلها محفوظة في شيت جوجل بتاعك: <a id="sheet" href="#" target="_blank" rel="noopener">افتح الشيت</a><br>
+      البيانات كلها محفوظة في مشروع Supabase بتاعك (اسم الجدول <b>mo_orders</b>): <a id="sheet" href="https://supabase.com/dashboard/project/llpvfjpnrcyklgtdobwi/editor" target="_blank" rel="noopener">افتح جدول الطلبات</a><br>
       العدّاد بدأ من ٥ ديسمبر ٢٠٢٦ — أي طلب أقدم من كده مش موجود.<br>
       تقدر تثبّتها على شاشتك كتطبيق: من قائمة المتصفح ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
     </div>
@@ -149,7 +150,9 @@ td b{font-weight:800}
 </div>
 
 <script>
-const API='__ORD_API__';
+const SB='https://llpvfjpnrcyklgtdobwi.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
+const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
 const $=s=>document.querySelector(s);
 let token=sessionStorage.getItem('mol-dash')||'';
 let range='30',timer=null;
@@ -166,8 +169,64 @@ function when(t){
   const d=new Date(t);
   return d.toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 }
+function rpc(fn,args){
+  return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
+    .then(r=>r.json().then(j=>{
+      if(j&&typeof j==='object'&&!Array.isArray(j)&&(j.ok!==undefined||j.error))return j;
+      if(j&&j.message)return {ok:false,error:j.message};
+      return j;
+    }));
+}
+function csvCell(v){const s=String(v==null?'':v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function toCsv(head,rows){
+  const out=[head.map(csvCell).join(',')];
+  rows.forEach(r=>out.push(r.map(csvCell).join(',')));
+  return out.join('\r\n');
+}
+const CSV_HEAD={orders:['الوقت','الاسم','الموبايل','الفرع','الأصناف','الإجمالي','عدد الأصناف','العنوان','ملاحظات'],
+                customers:['الاسم','الموبايل','عدد الطلبات','إجمالي القيمة','آخر طلب']};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function post(body){
-  return fetch(API,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=UTF-8'},cache:'no-store'}).then(r=>r.json());
+  if(body.action==='login')return rpc('mo_login',{p_user:body.u,p_pw:body.pw});
+  if(body.action==='setup')return rpc('mo_setup',{p_user:body.u,p_pw:body.pw});
+  if(body.action==='data'){
+    if(body.logout)return rpc('mo_logout',{p_token:body.token});
+    return rpc('mo_data',{p_token:body.token,p_range:body.range});
+  }
+  if(body.action==='export'){
+    return rpc('mo_export',{p_token:body.token,p_range:body.range,p_what:body.what}).then(r=>{
+      if(!r||!r.ok)return r||{ok:false,error:'net'};
+      const rows=r.rows||[];
+      if(!rows.length)return {ok:true,csv:'',name:''};
+      return {ok:true,csv:toCsv(CSV_HEAD[r.what]||[],rows),name:'moltina-'+r.what+'-'+stamp()+'.csv'};
+    });
+  }
+  return Promise.resolve({ok:false,error:'bad'});
+}
+let setupMode=false;
+function paintLogin(){
+  const f=$('#lform');
+  if(setupMode){
+    f.querySelector('h1').textContent='إعداد أول مرة';
+    f.querySelector('.sub').textContent='اختار اسم مستخدم وباسورد خاصين بيك، وهما اللي هتدخل بيهم من بعد كده';
+    $('#p2wrap').classList.remove('hide');
+    $('#go').textContent='حفظ ودخول';
+    $('#p').setAttribute('autocomplete','new-password');
+  }else{
+    f.querySelector('h1').textContent='لوحة طلبات التطبيق';
+    f.querySelector('.sub').textContent='دخول خاص بإدارة مولتينا';
+    $('#p2wrap').classList.add('hide');
+    $('#go').textContent='دخول';
+    $('#p').setAttribute('autocomplete','current-password');
+  }
+}
+async function boot(){
+  try{
+    const st=await rpc('mo_state',{});
+    if(st&&st.needs_setup){setupMode=true;paintLogin();showLogin('');return}
+  }catch(e){}
+  setupMode=false;paintLogin();
+  if(token)load();else showLogin();
 }
 function showLogin(msg){
   if(timer){clearInterval(timer);timer=null}
@@ -178,8 +237,23 @@ async function doLogin(ev){
   if(ev)ev.preventDefault();
   const u=$('#u').value.trim(),p=$('#p').value;
   if(!u||!p){$('#err').textContent='اكتب اسم المستخدم والباسورد';return}
-  $('#go').disabled=true;$('#go').textContent='بيدخل…';$('#err').textContent='';
+  if(setupMode){
+    if(u.length<2){$('#err').textContent='اسم المستخدم قصير، ٢ حروف على الأقل';return}
+    if(p.length<8){$('#err').textContent='الباسورد لازم ٨ حروف أو أرقام على الأقل';return}
+    if(p!==$('#p2').value){$('#err').textContent='الباسورد وتأكيده مش زي بعض';return}
+  }
+  $('#go').disabled=true;$('#go').textContent=setupMode?'بيحفظ…':'بيدخل…';$('#err').textContent='';
   try{
+    if(setupMode){
+      const st=await post({action:'setup',u:u,pw:p});
+      if(!st.ok){
+        if(st.error==='locked'){setupMode=false;paintLogin();$('#err').textContent='الباسورد اتعيّن قبل كده، ادخل بيه.';return}
+        $('#err').textContent=st.error==='weak'?'الباسورد لازم ٨ حروف أو أرقام على الأقل':'مش قادر يحفظ الباسورد، جرب تاني.';
+        return;
+      }
+      setupMode=false;paintLogin();
+      $('#err').textContent='';
+    }
     const r=await post({action:'login',u:u,pw:p});
     if(!r.ok){
       $('#err').textContent=r.error==='locked'?'محاولات كتير غلط. استنى ١٠ دقايق وجرب تاني.':'اسم المستخدم أو الباسورد غلط';
@@ -191,7 +265,7 @@ async function doLogin(ev){
   }catch(e){
     $('#err').textContent='مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.';
   }finally{
-    $('#go').disabled=false;$('#go').textContent='دخول';
+    $('#go').disabled=false;$('#go').textContent=setupMode?'حفظ ودخول':'دخول';
   }
 }
 async function load(){
@@ -217,7 +291,6 @@ function render(d){
   $('#s-val').textContent=fmt(d.value);
   $('#s-avg').textContent=fmt(d.avg);
   $('#upd').textContent=d.lastAt?('آخر طلب: '+when(d.lastAt)):'لسه مفيش طلبات';
-  if(d.sheetUrl)$('#sheet').href=d.sheetUrl;
 
   const maxB=Math.max(1,...d.branches.map(b=>b.count));
   $('#branches').innerHTML=d.branches.length?d.branches.map(b=>
@@ -272,7 +345,7 @@ $('#chips').addEventListener('click',e=>{
   [...$('#chips').children].forEach(x=>x.classList.toggle('on',x===b));
   load();
 });
-load();
+boot();
 loadVisits();
 setInterval(loadVisits,60000);
 </script>

@@ -203,8 +203,8 @@ main{position:relative;z-index:1}
 <div class="viewer" id="viewer"><div class="vt"><span>المنيو المطبوع</span><button class="x" id="vx" style="color:#fff;font-size:28px" aria-label="إغلاق">×</button></div><div class="vb" id="vbody"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-// سجل الطلبات: بيتبعت لشيت جوجل بتاع مولتينا قبل ما واتساب يفتح. لو الرابط فاضي، التطبيق بيشتغل عادي من غير تسجيل.
-window.ORD={api:'',key:'7ede0a0a9ac564742b31714f'};
+// سجل الطلبات: بيتسجل في قاعدة بيانات مولتينا (Supabase) قبل ما واتساب يفتح. لو الرابط فاضي، التطبيق بيشتغل عادي من غير تسجيل.
+window.ORD={api:'https://llpvfjpnrcyklgtdobwi.supabase.co/rest/v1/mo_orders',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4'};
 // كل فرع له بياناته: رقم واتساب الطلبات، المنيو بأسعاره، مناطق التوصيل وحد التوصيل المجاني.
 // فرع جديد = سجل جديد هنا بس (zones فاضية = مفيش توصيل بالمناطق، freeOver:null = مفيش حد مجاني).
 const BRANCHES={
@@ -273,17 +273,16 @@ function normPhone(v){
  else if(s.indexOf('20')===0&&s.length===12)s='0'+s.slice(2);
  return /^01[0125]\d{8}$/.test(s)?s:'';
 }
-// بيسجل الطلب في شيت جوجل قبل فتح واتساب (مش بيوقف الطلب لو التسجيل فشل)
+// بيسجل الطلب في قاعدة بيانات مولتينا قبل فتح واتساب (مش بيوقف الطلب لو التسجيل فشل)
 function logOrder(ph){
  try{
   const api=(window.ORD&&window.ORD.api)||'';if(!api)return;
   const ids=Object.keys(S.cart).filter(k=>LK(k));
   const lines=ids.map(k=>{const it=LK(k),n=S.cart[k];return n+' × '+(it.label||it.name)+' = '+fmt(it.price*n)+' ج.م'});
   const fee=feeNow()||0;
-  const payload={action:'order',k:window.ORD.key,name:(S.name||'').trim(),phone:ph,branch:BRANCH.name,branchKey:BRANCH.key,items:lines.join('\n'),total:sub()+fee,count:count(),addr:(S.addr||'').trim(),note:(S.note||'').trim(),handoff:1,ts:new Date().toISOString(),id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
-  const body=JSON.stringify(payload);
-  if(navigator.sendBeacon){navigator.sendBeacon(api,new Blob([body],{type:'text/plain;charset=UTF-8'}));return}
-  fetch(api,{method:'POST',body:body,headers:{'Content-Type':'text/plain;charset=UTF-8'},keepalive:true}).catch(()=>{});
+  const row={name:(S.name||'').trim(),phone:ph,branch:BRANCH.name,branch_key:BRANCH.key,items:lines.join('\n'),total:sub()+fee,item_count:count(),addr:(S.addr||'').trim(),note:(S.note||'').trim(),handoff:true,order_id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),app_ts:new Date().toISOString()};
+  const h={'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':'application/json','Prefer':'return=minimal'};
+  fetch(api,{method:'POST',headers:h,body:JSON.stringify(row),keepalive:true}).catch(()=>{});
  }catch(e){}
 }
 function waText(){

@@ -340,5 +340,13 @@ $('#vx').onclick=()=>$('#viewer').classList.remove('on');
 $('#hbranch').onclick=openB;
 go('home');
 </script>
+<!--VISITS-START: عداد زيارات التطبيق (Abacus). احذف هذا البلوك لإيقاف العداد.-->
+<script>
+(function(){try{
+ if(sessionStorage.getItem('mol_v'))return;sessionStorage.setItem('mol_v','1');
+ fetch('https://abacus.jasoncameron.dev/hit/moltina-app-x9k2q7/visits').catch(function(){});
+}catch(e){}})();
+</script>
+<!--VISITS-END-->
 </body>
 </html>

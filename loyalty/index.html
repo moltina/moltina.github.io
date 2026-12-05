@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b4a4f">
+<title>مولتينا | لوحة كارت الولاء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="https://moltina.github.io/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="https://moltina.github.io/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ولاء مولتينا">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--ink:#0b3d41;--teal:#0b4a4f;--teal2:#14777a;--mint:#c3e6e1;--gold:#b8934a;--cream:#d8efec;--card:#f3fbfa;--muted:#4d7a7c;--line:#b5dad6;--r:18px;--dark:#04262a;--gold2:#f4dd9b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Cairo',system-ui,sans-serif;background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--dark);padding:20px}
+#login .box{background:var(--teal);border:1.5px solid rgba(216,178,106,.55);border-radius:22px;padding:30px 26px;width:100%;max-width:360px;box-shadow:0 14px 40px rgba(0,0,0,.4);text-align:center}
+#login img{height:64px;width:64px;border-radius:16px;border:1.5px solid rgba(216,178,106,.6);margin-bottom:12px}
+#login h1{font-size:19px;font-weight:800;color:var(--gold2);margin:0 0 4px}
+#login .sub{font-size:12.5px;color:#cfe9e5;opacity:.8;margin:0 0 20px}
+#login label{display:block;text-align:right;font-size:12px;font-weight:700;color:#cfe9e5;margin:0 0 12px}
+#login input{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(216,178,106,.35);background:#f3fbfa;color:#0b3d41;font-size:15px;font-weight:600}
+#login button{width:100%;margin-top:6px;background:linear-gradient(180deg,var(--gold2),#d8b26a);color:#2b2108;font-weight:800;font-size:15px;padding:12px;border-radius:13px}
+#login button:disabled{opacity:.6}
+#login .err{min-height:18px;font-size:12.5px;font-weight:700;color:#ffb4a8;margin:12px 0 0}
+header.bar{position:sticky;top:0;z-index:10;background:rgba(216,239,236,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.bar .in{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+header.bar img{height:36px;width:36px;border-radius:10px}
+header.bar .t{flex:1;min-width:0}
+header.bar .t b{display:block;font-size:15px;font-weight:800}
+header.bar .t span{font-size:11.5px;color:var(--muted);font-weight:600}
+header.bar .x{font-size:12.5px;font-weight:700;color:var(--teal);background:var(--mint);padding:8px 14px;border-radius:11px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chips button{font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:999px;background:#eaf6f4;color:var(--teal);border:1px solid var(--line)}
+.chips button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.dl{background:linear-gradient(180deg,#f4dd9b,#d8b26a)!important;color:#2b2108!important;border-color:#c9a55e!important;font-weight:800!important}
+.dl:disabled{opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat .l{font-size:11.5px;font-weight:700;color:var(--muted)}
+.stat .v{font-size:24px;font-weight:800;margin-top:4px;line-height:1.1}
+.stat .s{font-size:11px;color:var(--muted);font-weight:600;margin-top:4px}
+h2.h{font-size:15px;font-weight:800;margin:20px 2px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.brow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e3f2f0}
+.brow:last-child{border-bottom:0}
+.brow .n{flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .c{font-size:13px;font-weight:800;color:var(--teal2);white-space:nowrap}
+.brow .v{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.bar{height:6px;border-radius:99px;background:#e3f2f0;overflow:hidden;flex:1;max-width:180px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal));border-radius:99px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:right;font-size:11px;color:var(--muted);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 4px;border-bottom:1px solid #e9f5f3;vertical-align:top}
+td b{font-weight:800}
+.tel{color:var(--teal2);text-decoration:none;font-weight:700;direction:ltr;display:inline-block}
+.note{font-size:11.5px;line-height:1.8;color:var(--muted);font-weight:600;background:#eaf6f4;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px}
+.note b{color:var(--ink)}
+.note a{color:var(--teal2);font-weight:800;direction:ltr;display:inline-block}
+.empty{text-align:center;font-size:13px;color:var(--muted);font-weight:700;padding:26px 0}
+.pill{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--mint);color:var(--teal)}
+.pill.g{background:linear-gradient(180deg,#f4dd9b,#d8b26a);color:#2b2108}
+.search{display:block;width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600;margin-bottom:10px}
+.frm label{display:block;text-align:right;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 10px}
+.frm input,.frm select{display:block;width:100%;margin-top:5px;padding:10px 12px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600}
+.frm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.frm .row2{grid-template-columns:1fr}}
+.frm button{margin-top:6px;background:linear-gradient(180deg,var(--teal2),var(--teal));color:#fff;font-weight:800;font-size:14px;padding:11px 22px;border-radius:12px}
+.frm button:disabled{opacity:.6}
+.msg{min-height:18px;font-size:12.5px;font-weight:700;margin:8px 0 0}
+.msg.okm{color:var(--teal2)}.msg.bad{color:#c0392b}
+.ubtn{font-size:11px;font-weight:800;color:#c0392b;background:#fbeae8;border-radius:9px;padding:5px 10px}
+</style>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</head>
+<body>
+
+<div id="login">
+  <form class="box" id="lform" autocomplete="on">
+    <img src="https://moltina.github.io/icon-192.png" alt="مولتينا">
+    <h1>لوحة كارت الولاء</h1>
+    <p class="sub">دخول خاص بإدارة مولتينا</p>
+    <label>اسم المستخدم<input id="u" name="username" autocomplete="username" dir="ltr"></label>
+    <label>الباسورد<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr"></label>
+    <label id="p2wrap" class="hide">تأكيد الباسورد<input id="p2" name="password2" type="password" autocomplete="new-password" dir="ltr"></label>
+    <button id="go" type="submit">دخول</button>
+    <p class="err" id="err"></p>
+  </form>
+</div>
+
+<div id="app" class="hide">
+  <header class="bar"><div class="in">
+    <img src="https://moltina.github.io/icon-192.png" alt="">
+    <div class="t"><b>كارت ولاء مولتينا</b><span id="upd">—</span></div>
+    <button class="x" id="out">خروج</button>
+  </div></header>
+  <div class="wrap">
+    <div class="chips" id="chips">
+      <button data-r="today">النهارده</button>
+      <button data-r="7">٧ أيام</button>
+      <button data-r="30" class="on">٣٠ يوم</button>
+      <button data-r="all">الكل</button>
+      <button class="dl" id="exp-customers">تحميل العملاء CSV</button>
+      <button class="dl" id="exp-stamps">تحميل الأختام CSV</button>
+      <button class="dl" id="exp-redeems">تحميل الاستبدالات CSV</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="l">عملاء الكارت</div><div class="v" id="s-cust">—</div><div class="s">إجمالي المسجلين</div></div>
+      <div class="stat"><div class="l">أختام</div><div class="v" id="s-stamps">—</div><div class="s" id="s-stamps-all"></div></div>
+      <div class="stat"><div class="l">استبدالات</div><div class="v" id="s-redeems">—</div><div class="s" id="s-redeems-all"></div></div>
+      <div class="stat"><div class="l">جاهزين للهدية دلوقتي</div><div class="v" id="s-ready">—</div><div class="s">أختامهم كاملة</div></div>
+    </div>
+
+    <h2 class="h">الأختام حسب الفرع</h2>
+    <div class="card" id="branches"><div class="empty">—</div></div>
+
+    <h2 class="h">العملاء</h2>
+    <div class="card">
+      <input class="search" id="q" placeholder="دوّر بالاسم أو الموبايل…">
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>الاسم</th><th>الموبايل</th><th>أختام الدورة</th><th>كل الزيارات</th><th>هدايا خدها</th><th>آخر زيارة</th><th>الكارت</th></tr></thead>
+        <tbody id="cust"><tr><td colspan="7" class="empty">—</td></tr></tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="two">
+      <div>
+        <h2 class="h">آخر الأختام</h2>
+        <div class="card" id="recent-stamps"><div class="empty">—</div></div>
+      </div>
+      <div>
+        <h2 class="h">آخر الاستبدالات</h2>
+        <div class="card" id="recent-redeems"><div class="empty">—</div></div>
+      </div>
+    </div>
+
+    <h2 class="h">إعدادات الكارت</h2>
+    <div class="card frm">
+      <div class="row2">
+        <label>عدد الأختام للهدية<input id="set-goal" type="number" min="3" max="20" dir="ltr" style="text-align:center"></label>
+        <label>صياغة المكافأة (بتظهر على كارت العميل)<input id="set-reward" type="text" maxlength="160"></label>
+      </div>
+      <button id="set-save">حفظ الإعدادات</button>
+      <p class="msg" id="set-msg"></p>
+      <p style="font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.8;margin:8px 0 0">نوع المكافأة (هدية أو خصم) بيتحدد عند الكاشير لحظة الاستبدال، وبيتسجل مع كل استبدال.</p>
+    </div>
+
+    <h2 class="h">المستخدمين (كاشير / مدير)</h2>
+    <div class="card">
+      <div id="users"><div class="empty">—</div></div>
+      <div class="frm" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="row2">
+          <label>اسم المستخدم<input id="nu" dir="ltr" autocomplete="off"></label>
+          <label>الباسورد (٨ حروف أو أرقام على الأقل)<input id="np" dir="ltr" autocomplete="new-password"></label>
+        </div>
+        <label>الصلاحية
+          <select id="nr"><option value="cashier">كاشير — ختم واستبدال بس</option><option value="admin">مدير — كل حاجة</option></select>
+        </label>
+        <button id="nu-add">إضافة مستخدم</button>
+        <p class="msg" id="nu-msg"></p>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>اللينكات:</b> كارت العميل <a href="https://moltina.github.io/card/" target="_blank" rel="noopener">moltina.github.io/card</a> (يبعت للعميل مع رقمه كده: <bdi dir="ltr">moltina.github.io/card/?p=01xxxxxxxxx</bdi>) — وشاشة الكاشير <a href="https://moltina.github.io/cashier/" target="_blank" rel="noopener">moltina.github.io/cashier</a>.<br>
+      الكارت واحد لكل عميل في كل الفروع: أي ختم من أي فرع بيتحسب على نفس الكارت، وكل ختم متسجل فيه الفرع والكاشير والوقت.<br>
+      البيانات محفوظة في مشروع Supabase بتاعك: <a href="https://supabase.com/dashboard/project/llpvfjpnrcyklgtdobwi/editor" target="_blank" rel="noopener">افتح قاعدة البيانات</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB='https://llpvfjpnrcyklgtdobwi.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
+const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+const $=s=>document.querySelector(s);
+let token=sessionStorage.getItem('mol-loy-admin')||'';
+let range='30',timer=null,CUST=[];
+function rpc(fn,args){
+  return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
+    .then(r=>r.json().then(j=>{
+      if(j&&typeof j==='object'&&!Array.isArray(j)&&(j.ok!==undefined||j.error))return j;
+      if(j&&j.message)return {ok:false,error:j.message};
+      return j;
+    }));
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){const x=Number(n)||0;return x.toLocaleString('en-US',{maximumFractionDigits:2})}
+function when(t){return new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+function csvCell(v){const s=String(v==null?'':v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function toCsv(head,rows){const out=[head.map(csvCell).join(',')];rows.forEach(r=>out.push(r.map(csvCell).join(',')));return out.join('\r\n')}
+const CSV_HEAD={customers:['الاسم','الموبايل','أختام الدورة','كل الزيارات','عدد الهدايا','آخر زيارة'],
+                stamps:['الوقت','الاسم','الموبايل','الفرع','الكاشير'],
+                redeems:['الوقت','الاسم','الموبايل','الفرع','الكاشير','النوع','صياغة المكافأة']};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function kindAr(k){return k==='gift'?'هدية':k==='discount'?'خصم':(k||'')}
+let setupMode=false;
+function paintLogin(){
+  const f=$('#lform');
+  if(setupMode){
+    f.querySelector('h1').textContent='إعداد أول مرة';
+    f.querySelector('.sub').textContent='اختار اسم مستخدم وباسورد خاصين بيك كمدير، وهما اللي هتدخل بيهم من بعد كده';
+    $('#p2wrap').classList.remove('hide');
+    $('#go').textContent='حفظ ودخول';
+    $('#p').setAttribute('autocomplete','new-password');
+  }else{
+    f.querySelector('h1').textContent='لوحة كارت الولاء';
+    f.querySelector('.sub').textContent='دخول خاص بإدارة مولتينا';
+    $('#p2wrap').classList.add('hide');
+    $('#go').textContent='دخول';
+    $('#p').setAttribute('autocomplete','current-password');
+  }
+}
+async function boot(){
+  try{
+    const st=await rpc('ml_state',{});
+    if(st&&st.needs_setup){setupMode=true;paintLogin();showLogin('');return}
+  }catch(e){}
+  setupMode=false;paintLogin();
+  if(token)load();else showLogin();
+}
+function showLogin(msg){
+  if(timer){clearInterval(timer);timer=null}
+  $('#app').classList.add('hide');$('#login').classList.remove('hide');
+  $('#err').textContent=msg||'';
+}
+async function doLogin(ev){
+  if(ev)ev.preventDefault();
+  const u=$('#u').value.trim(),p=$('#p').value;
+  if(!u||!p){$('#err').textContent='اكتب اسم المستخدم والباسورد';return}
+  if(setupMode){
+    if(u.length<2){$('#err').textContent='اسم المستخدم قصير، ٢ حروف على الأقل';return}
+    if(p.length<8){$('#err').textContent='الباسورد لازم ٨ حروف أو أرقام على الأقل';return}
+    if(p!==$('#p2').value){$('#err').textContent='الباسورد وتأكيده مش زي بعض';return}
+  }
+  $('#go').disabled=true;$('#go').textContent=setupMode?'بيحفظ…':'بيدخل…';$('#err').textContent='';
+  try{
+    if(setupMode){
+      const st=await rpc('ml_setup',{p_user:u,p_pw:p});
+      if(!st.ok){
+        if(st.error==='locked'){setupMode=false;paintLogin();$('#err').textContent='الباسورد اتعيّن قبل كده، ادخل بيه.';return}
+        $('#err').textContent=st.error==='weak'?'الباسورد لازم ٨ حروف أو أرقام على الأقل':'مش قادر يحفظ الباسورد، جرب تاني.';
+        return;
+      }
+      setupMode=false;paintLogin();
+    }
+    const r=await rpc('ml_login',{p_user:u,p_pw:p});
+    if(!r.ok){
+      $('#err').textContent=r.error==='locked'?'محاولات كتير غلط. استنى ١٠ دقايق وجرب تاني.':'اسم المستخدم أو الباسورد غلط';
+      return;
+    }
+    if(r.role!=='admin'){
+      $('#err').textContent='الحساب ده كاشير مش مدير — شاشة الكاشير: moltina.github.io/cashier';
+      return;
+    }
+    token=r.token;sessionStorage.setItem('mol-loy-admin',token);
+    $('#p').value='';
+    await load();loadUsers();
+  }catch(e){
+    $('#err').textContent='مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.';
+  }finally{
+    $('#go').disabled=false;$('#go').textContent=setupMode?'حفظ ودخول':'دخول';
+  }
+}
+async function load(){
+  if(!token){showLogin();return}
+  $('#login').classList.add('hide');$('#app').classList.remove('hide');
+  $('#upd').textContent='بيحدّث…';
+  try{
+    const r=await rpc('ml_admin_data',{p_token:token,p_range:range});
+    if(!r.ok){
+      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-loy-admin');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      if(r.error==='forbidden'){token='';sessionStorage.removeItem('mol-loy-admin');showLogin('الحساب ده مش مدير.');return}
+      throw new Error(r.error);
+    }
+    render(r);
+  }catch(e){
+    $('#upd').textContent='مش قادر يجيب البيانات — هنجرب تاني لوحده';
+  }
+  if(!timer)timer=setInterval(load,60000);
+}
+function render(d){
+  $('#s-cust').textContent=fmt(d.customers);
+  $('#s-stamps').textContent=fmt(d.stamps);
+  $('#s-stamps-all').textContent='من إجمالي '+fmt(d.stamps_all);
+  $('#s-redeems').textContent=fmt(d.redeems);
+  $('#s-redeems-all').textContent='من إجمالي '+fmt(d.redeems_all);
+  $('#s-ready').textContent=fmt(d.ready_now);
+  $('#upd').textContent='آخر تحديث: '+when(new Date());
+  $('#set-goal').value=d.goal;
+  $('#set-reward').value=d.reward_text||'';
+
+  const maxB=Math.max(1,...d.branches.map(b=>b.count));
+  $('#branches').innerHTML=d.branches.length?d.branches.map(b=>
+    '<div class="brow"><span class="n">'+esc(b.name)+'</span><span class="bar"><i style="width:'+Math.round(b.count/maxB*100)+'%"></i></span><span class="c">'+fmt(b.count)+' ختم</span><span class="v">'+fmt(b.redeems)+' استبدال</span></div>'
+  ).join(''):'<div class="empty">مفيش أختام في الفترة دي</div>';
+
+  CUST=d.customer_list||[];
+  paintCustomers();
+
+  $('#recent-stamps').innerHTML=d.recent_stamps.length?d.recent_stamps.map(x=>
+    '<div class="brow"><span class="n">'+esc(x.name||x.phone)+'<br><a class="tel" href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a></span><span class="pill">'+esc(x.branch)+'</span><span class="v">'+esc(x.cashier)+' · '+when(x.t)+'</span></div>'
+  ).join(''):'<div class="empty">مفيش أختام في الفترة دي</div>';
+
+  $('#recent-redeems').innerHTML=d.recent_redeems.length?d.recent_redeems.map(x=>
+    '<div class="brow"><span class="n">'+esc(x.name||x.phone)+'<br><a class="tel" href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a></span><span class="pill g">'+esc(kindAr(x.kind))+'</span><span class="v">'+esc(x.branch)+' · '+esc(x.cashier)+' · '+when(x.t)+'</span></div>'
+  ).join(''):'<div class="empty">مفيش استبدالات في الفترة دي</div>';
+}
+function paintCustomers(){
+  const q=($('#q').value||'').trim();
+  const list=q?CUST.filter(c=>(c.name||'').includes(q)||(c.phone||'').includes(q)):CUST;
+  $('#cust').innerHTML=list.length?list.map(c=>
+    '<tr><td><b>'+esc(c.name||'—')+'</b>'+(c.ready?' <span class="pill g">جاهز للهدية</span>':'')+'</td>'+
+    '<td><a class="tel" href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></td>'+
+    '<td><b>'+fmt(c.stamps)+'</b></td><td>'+fmt(c.total)+'</td><td>'+fmt(c.redeems)+'</td>'+
+    '<td>'+(c.last?when(c.last):'—')+'</td>'+
+    '<td><a class="tel" href="https://moltina.github.io/card/?p='+encodeURIComponent(c.phone)+'" target="_blank" rel="noopener">فتح الكارت</a></td></tr>'
+  ).join(''):'<tr><td colspan="7" class="empty">'+(CUST.length?'مفيش نتايج للبحث ده':'لسه مفيش عملاء — أول ختم من الكاشير بيسجّل العميل')+'</td></tr>';
+}
+$('#q').addEventListener('input',paintCustomers);
+function download(name,text){
+  const blob=new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+async function doExport(what){
+  const b=$('#exp-'+what),old=b.textContent;
+  b.disabled=true;b.textContent='بنجهّز الملف…';
+  try{
+    const r=await rpc('ml_export',{p_token:token,p_range:range,p_what:what});
+    if(!r.ok){
+      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-loy-admin');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      throw new Error(r.error);
+    }
+    const rows=(r.rows||[]).map(row=>{
+      if(what==='customers')return [row[0],row[1],row[2],row[3],row[4],row[5]?when(row[5]):''];
+      if(what==='stamps')return [when(row[0]),row[1],row[2],row[3],row[4]];
+      return [when(row[0]),row[1],row[2],row[3],row[4],kindAr(row[5]),row[6]];
+    });
+    if(!rows.length){$('#upd').textContent='مفيش بيانات في الفترة دي تحمّلها';return}
+    download('moltina-loyalty-'+what+'-'+stamp()+'.csv',toCsv(CSV_HEAD[what],rows));
+    $('#upd').textContent='الملف اتحمّل على جهازك';
+  }catch(e){
+    $('#upd').textContent='مش قادر أجهّز الملف، جرب تاني';
+  }finally{
+    b.disabled=false;b.textContent=old;
+  }
+}
+$('#exp-customers').onclick=()=>doExport('customers');
+$('#exp-stamps').onclick=()=>doExport('stamps');
+$('#exp-redeems').onclick=()=>doExport('redeems');
+async function saveSettings(){
+  const goal=parseInt($('#set-goal').value,10),txt=$('#set-reward').value.trim();
+  const m=$('#set-msg');
+  if(!goal||goal<3||goal>20){m.className='msg bad';m.textContent='عدد الأختام لازم يكون بين ٣ و ٢٠';return}
+  if(txt.length<2){m.className='msg bad';m.textContent='اكتب صياغة المكافأة';return}
+  $('#set-save').disabled=true;$('#set-save').textContent='بيحفظ…';
+  try{
+    const r=await rpc('ml_admin_settings',{p_token:token,p_goal:goal,p_reward_text:txt});
+    if(!r.ok){
+      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-loy-admin');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      throw new Error(r.error);
+    }
+    m.className='msg okm';m.textContent='اتحفظت — الكروت الجديدة هتشوف الصياغة دي فوراً';
+  }catch(e){
+    m.className='msg bad';m.textContent='مش قادر يحفظ، جرب تاني';
+  }finally{
+    $('#set-save').disabled=false;$('#set-save').textContent='حفظ الإعدادات';
+  }
+}
+$('#set-save').onclick=saveSettings;
+async function loadUsers(){
+  try{
+    const r=await rpc('ml_admin_users',{p_token:token});
+    if(!r.ok)return;
+    $('#users').innerHTML=r.users.length?r.users.map(u=>
+      '<div class="brow"><span class="n" dir="ltr" style="text-align:right">'+esc(u.user)+'</span><span class="pill">'+(u.role==='admin'?'مدير':'كاشير')+'</span>'+(u.active?'':' <span class="pill">موقوف</span>')+'<button class="ubtn" data-id="'+u.id+'">حذف</button></div>'
+    ).join(''):'<div class="empty">مفيش مستخدمين</div>';
+  }catch(e){}
+}
+$('#users').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-id]');if(!b)return;
+  if(!confirm('متأكد إنك عايز تحذف المستخدم ده؟'))return;
+  b.disabled=true;
+  try{
+    const r=await rpc('ml_admin_del_user',{p_token:token,p_id:Number(b.dataset.id)});
+    const m=$('#nu-msg');
+    if(!r.ok){
+      m.className='msg bad';
+      m.textContent=r.error==='self'?'مش ينفع تحذف نفسك':r.error==='last_admin'?'لازم يفضل مدير واحد على الأقل':'مش قادر يحذف، جرب تاني';
+    }else{loadUsers()}
+  }catch(e2){}
+});
+$('#nu-add').onclick=async()=>{
+  const u=$('#nu').value.trim(),p=$('#np').value,role=$('#nr').value,m=$('#nu-msg');
+  if(u.length<2){m.className='msg bad';m.textContent='اسم المستخدم قصير';return}
+  if(p.length<8){m.className='msg bad';m.textContent='الباسورد لازم ٨ حروف أو أرقام على الأقل';return}
+  $('#nu-add').disabled=true;$('#nu-add').textContent='بيضيف…';
+  try{
+    const r=await rpc('ml_admin_add_user',{p_token:token,p_user:u,p_pw:p,p_role:role});
+    if(!r.ok){
+      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-loy-admin');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      m.className='msg bad';
+      m.textContent=r.error==='exists'?'اسم المستخدم ده موجود قبل كده':'مش قادر يضيف، جرب تاني';
+      return;
+    }
+    m.className='msg okm';m.textContent='اتضاف — ابعتله يوزنه وباسورده ولينك الكاشير: moltina.github.io/cashier';
+    $('#nu').value='';$('#np').value='';
+    loadUsers();
+  }catch(e){
+    m.className='msg bad';m.textContent='مش قادر يضيف، جرب تاني';
+  }finally{
+    $('#nu-add').disabled=false;$('#nu-add').textContent='إضافة مستخدم';
+  }
+};
+$('#lform').addEventListener('submit',doLogin);
+$('#out').onclick=async()=>{
+  try{await rpc('ml_logout',{p_token:token})}catch(e){}
+  token='';sessionStorage.removeItem('mol-loy-admin');showLogin('');
+};
+$('#chips').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-r]');if(!b)return;
+  range=b.dataset.r;
+  [...$('#chips').querySelectorAll('button[data-r]')].forEach(x=>x.classList.toggle('on',x===b));
+  load();
+});
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b4a4f">
+<meta name="robots" content="noindex,nofollow">
+<title>مولتينا | عدد الزيارات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;min-height:100%;background:#04262a;font-family:'Cairo',system-ui,sans-serif;color:#f4e0b0}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box}
+.card{background:#0b4a4f;border:1.5px solid rgba(216,178,106,.55);border-radius:22px;padding:36px 28px;max-width:340px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+h1{font-size:20px;font-weight:800;margin:0 0 6px}
+.sub{font-size:13px;opacity:.85;margin:0 0 22px}
+.num{font-size:64px;font-weight:800;line-height:1;color:#f4dd9b}
+.lbl{font-size:14px;margin-top:10px;opacity:.9}
+.note{font-size:11.5px;margin-top:22px;opacity:.65;line-height:1.7}
+button{margin-top:18px;background:linear-gradient(180deg,#f4dd9b,#d8b26a);color:#2b2108;font-family:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:10px 24px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>مولتينا</h1>
+<p class="sub">عدد زيارات التطبيق</p>
+<div class="num" id="n">…</div>
+<div class="lbl">زيارة</div>
+<button onclick="load(true)">تحديث</button>
+<p class="note">العداد بدأ يشتغل من النهارده (٥ ديسمبر ٢٠٢٥) — الزيارات الأقدم مش متسجلة.<br>الصفحة دي خاصة بيك، متشاركهاش مع حد.</p>
+</div>
+<script>
+function load(btn){
+ var el=document.getElementById('n'); if(btn)el.textContent='…';
+ fetch('https://abacus.jasoncameron.dev/info/moltina-app-x9k2q7/visits')
+  .then(function(r){return r.json()})
+  .then(function(d){el.textContent=(d.value>0?d.value:0).toLocaleString('ar-EG')})
+  .catch(function(){el.textContent='—'});
+}
+load(false); setInterval(function(){load(false)},60000);
+</script>
+</body>
+</html>

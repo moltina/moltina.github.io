@@ -1,0 +1,19 @@
+{
+ "id": "/stats-x9k2q7/",
+ "name": "زيارات مولتينا",
+ "short_name": "زيارات مولتينا",
+ "description": "عدد زيارات تطبيق مولتينا",
+ "start_url": "/stats-x9k2q7/",
+ "scope": "/stats-x9k2q7/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "ar",
+ "dir": "rtl",
+ "background_color": "#04262a",
+ "theme_color": "#0b4a4f",
+ "icons": [
+  {"src": "/stats-x9k2q7/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "/stats-x9k2q7/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "/stats-x9k2q7/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}

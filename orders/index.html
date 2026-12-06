@@ -38,6 +38,28 @@ button{cursor:pointer;border:0;background:none}
 #login button:disabled{opacity:.6}
 #login .err{min-height:18px;font-size:12.5px;font-weight:700;color:#ffb4a8;margin:12px 0 0}
 /* app */
+
+/* ===== analytics: daily + monthly ===== */
+.bars{display:flex;align-items:stretch;gap:3px;height:100px;direction:ltr;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-width:3px}
+.bars .b i{display:block;background:var(--teal2);border-radius:3px 3px 0 0;min-height:1px}
+.bars .b u{display:block;background:var(--gold);border-radius:3px 3px 0 0;min-height:1px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);font-weight:700;margin:6px 2px 0;flex-wrap:wrap}
+.legend em{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px}
+.mini{width:100%;border-collapse:collapse;font-size:13px}
+.mini th{background:var(--mint);font-size:12px;font-weight:800;padding:8px 10px;text-align:right;white-space:nowrap}
+.mini td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+.mini tr:nth-child(even) td{background:#f8fdfc}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mrow input[type=month]{font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.mrow button{font-size:13px;font-weight:700;padding:9px 14px;border-radius:12px;background:var(--teal2);color:#fff;border:0}
+.mrow button.ghost{background:#fff;color:var(--teal);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 4px}
+@media(min-width:600px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:700}
+.kpi .v{font-size:20px;font-weight:800;margin-top:2px}
+.kpi .s{font-size:11.5px;color:var(--muted);font-weight:600}
 header.bar{position:sticky;top:0;z-index:10;background:rgba(216,239,236,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.bar .in{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
 header.bar img{height:36px;width:36px;border-radius:10px}
@@ -117,6 +139,30 @@ td b{font-weight:800}
       <div class="stat"><div class="l">قيمة الطلبات</div><div class="v" id="s-val">—</div><div class="s">ج.م</div></div>
       <div class="stat"><div class="l">متوسط الطلب</div><div class="v" id="s-avg">—</div><div class="s">ج.م</div></div>
     </div>
+
+    <h2 class="h">الزيارات يوم بيوم</h2>
+    <div class="bars" id="ch-visits"><div class="empty">—</div></div>
+    <h2 class="h">الطلبات يوم بيوم</h2>
+    <div class="bars" id="ch-orders"><div class="empty">—</div></div>
+    <div class="legend"><span><em style="background:var(--teal2)"></em>زيارات</span><span><em style="background:var(--gold)"></em>طلبات</span></div>
+
+    <h2 class="h">تفصيل يوم بيوم</h2>
+    <div class="card" style="overflow-x:auto">
+      <table class="mini">
+        <thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات</th></tr></thead>
+        <tbody id="daily"><tr><td colspan="4" class="empty">—</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2 class="h">تقرير الشهر</h2>
+    <div class="card">
+      <div class="mrow">
+        <input type="month" id="mo">
+        <button id="mo-go">اعرض التقرير</button>
+        <button class="ghost" id="mo-csv">تنزيل CSV</button>
+      </div>
+    </div>
+    <div id="mo-out"></div>
 
     <h2 class="h">الطلبات حسب الفرع</h2>
     <div class="card" id="branches"><div class="empty">—</div></div>
@@ -220,6 +266,103 @@ function paintLogin(){
     $('#p').setAttribute('autocomplete','current-password');
   }
 }
+
+/* ================= analytics panels ================= */
+function moMoney(n){var v=Number(n)||0;return (Math.round(v*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function moDayLbl(iso){var p=String(iso).slice(0,10).split('-');return p[2]+'/'+p[1]}
+function moChart(rows,key,tag){
+  var max=1;rows.forEach(function(r){var v=Number(r[key])||0;if(v>max)max=v});
+  return rows.map(function(r){
+    var v=Number(r[key])||0,hh=v?Math.max(2,Math.round(v/max*100)):0;
+    return '<div class="b" title="'+String(r.day).slice(0,10)+' — '+v+'"><'+tag+' style="height:'+hh+'%"></'+tag+'></div>';
+  }).join('');
+}
+function moCsv(rows){
+  return '\ufeff'+rows.map(function(r){return r.map(function(c){
+    c=(c===null||c===undefined)?'':String(c);
+    return /[",\n;]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;
+  }).join(',')}).join('\r\n');
+}
+function moDl(name,text){
+  var b=new Blob([text],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);if(a.parentNode)a.parentNode.removeChild(a)},1500);
+}
+function moPanels(){
+  if(!token)return;
+  rpc('mo_stats',{p_token:token,p_days:30}).then(function(d){
+    if(!d||d.ok===false||!d.daily)return;
+    $('#ch-visits').innerHTML=moChart(d.daily,'visits','i');
+    $('#ch-orders').innerHTML=moChart(d.daily,'orders','u');
+    var act=d.daily.filter(function(r){return (Number(r.visits)||0)||(Number(r.orders)||0)||(Number(r.sales)||0)});
+    $('#daily').innerHTML=act.length?act.slice().reverse().map(function(r){
+      return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>';
+    }).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في آخر ٣٠ يوم</td></tr>';
+    if(d.kpi&&d.kpi.visits_all!==undefined){
+      var v=$('#s-visits');if(v)v.textContent=fmt(d.kpi.visits_all);
+    }
+  }).catch(function(){});
+}
+function moThisMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function moLoadMonth(m){
+  var out=$('#mo-out');if(!out||!token)return;
+  out.innerHTML='<div class="card"><div class="empty">بنجهّز التقرير…</div></div>';
+  rpc('mo_month',{p_token:token,p_month:m}).then(function(d){
+    if(!d||d.ok===false||!d.totals){out.innerHTML='<div class="card"><div class="empty">مش قادر أجيب التقرير</div></div>';return}
+    window.__moMonth=d;
+    var t=d.totals,h='';
+    h+='<div class="kpis">';
+    h+='<div class="kpi"><div class="l">زيارات الشهر</div><div class="v">'+fmt(t.visits)+'</div><div class="s" dir="ltr" style="text-align:right">'+d.from+' → '+d.to+'</div></div>';
+    h+='<div class="kpi"><div class="l">طلبات الشهر</div><div class="v">'+fmt(t.orders)+'</div><div class="s">عملاء: '+fmt(t.customers)+'</div></div>';
+    h+='<div class="kpi"><div class="l">مبيعات الشهر</div><div class="v">'+moMoney(t.sales)+' ج.م</div><div class="s">متوسط الطلب: '+moMoney(t.avg_order)+' ج.م</div></div>';
+    h+='<div class="kpi"><div class="l">أحسن يوم</div><div class="v">'+moBest(d.daily)+'</div><div class="s">بالمبيعات</div></div>';
+    h+='</div>';
+    var act=(d.daily||[]).filter(function(r){return (Number(r.visits)||0)||(Number(r.orders)||0)||(Number(r.sales)||0)});
+    h+='<h2 class="h">يوم بيوم</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات</th></tr></thead><tbody>';
+    h+=act.length?act.map(function(r){return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في الشهر ده</td></tr>';
+    h+='</tbody></table></div>';
+    var ti=d.top_items||[];
+    if(ti.length){
+      h+='<h2 class="h">أكثر الأصناف</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>الصنف</th><th>الكمية</th><th>عدد الطلبات</th></tr></thead><tbody>';
+      ti.forEach(function(x){h+='<tr><td>'+x.name+'</td><td>'+fmt(x.qty)+'</td><td>'+fmt(x.orders)+'</td></tr>'});
+      h+='</tbody></table></div>';
+    }
+    var tc=d.top_customers||[];
+    if(tc.length){
+      h+='<h2 class="h">أكثر العملاء</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>العميل</th><th>الموبايل</th><th>طلبات</th><th>إجمالي</th></tr></thead><tbody>';
+      tc.forEach(function(c){h+='<tr><td>'+c.name+'</td><td dir="ltr">'+(c.phone||'')+'</td><td>'+fmt(c.orders)+'</td><td>'+moMoney(c.sales)+'</td></tr>'});
+      h+='</tbody></table></div>';
+    }
+    out.innerHTML=h;
+  }).catch(function(){out.innerHTML='<div class="card"><div class="empty">مش قادر أجيب التقرير</div></div>'});
+}
+function moBest(daily){
+  var best=null;(daily||[]).forEach(function(r){if(!best||(Number(r.sales)||0)>(Number(best.sales)||0))best=r});
+  if(!best||!Number(best.sales))return '—';
+  return moDayLbl(best.day);
+}
+function moExportMonth(){
+  var d=window.__moMonth;
+  if(!d){alert('اعرض التقرير الأول');return}
+  var rows=[['تقرير شهر',d.month],['من',d.from],['إلى',d.to],[],
+            ['زيارات',d.totals.visits],['طلبات',d.totals.orders],['مبيعات',d.totals.sales],['متوسط الطلب',d.totals.avg_order],['عملاء',d.totals.customers],[],
+            ['اليوم','زيارات','طلبات','مبيعات']];
+  (d.daily||[]).forEach(function(r){rows.push([String(r.day).slice(0,10),r.visits||0,r.orders||0,r.sales||0])});
+  rows.push([]);rows.push(['أكثر الأصناف','الكمية','عدد الطلبات']);
+  (d.top_items||[]).forEach(function(x){rows.push([x.name,x.qty||0,x.orders||0])});
+  rows.push([]);rows.push(['أكثر العملاء','الموبايل','طلبات','إجمالي']);
+  (d.top_customers||[]).forEach(function(c){rows.push([c.name,c.phone||'',c.orders||0,c.sales||0])});
+  moDl('moltina-report-'+d.month+'.csv',moCsv(rows));
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var mo=$('#mo');
+  if(mo){mo.value=moThisMonth();
+    $('#mo-go').onclick=function(){moLoadMonth(mo.value||moThisMonth())};
+    $('#mo-csv').onclick=moExportMonth;
+    moLoadMonth(mo.value);
+  }
+});
+
 async function boot(){
   try{
     const st=await rpc('mo_state',{});
@@ -285,6 +428,7 @@ async function load(){
   if(!timer)timer=setInterval(load,60000);
 }
 function render(d){
+  setTimeout(moPanels,0);
   $('#s-count').textContent=fmt(d.count);
   $('#s-all').textContent='من إجمالي '+fmt(d.allCount)+' طلب';
   $('#s-cust').textContent=fmt(d.customers);

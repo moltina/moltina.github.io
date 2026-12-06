@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b4a4f">
-<title>مولتينا | لوحة طلبات التطبيق</title>
+<title>لوحة تحكم مولتينا</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -18,6 +18,34 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 /* ---------- live orders + drivers (owner) ---------- */
+async function branchPanel(){
+  const el=$('#branch-card'); if(!el||!token)return;
+  let bs=[];
+  try{const r=await moRpc('mo_branches_public');bs=(r&&r.branches)||[]}catch(e){}
+  if(!bs.length){el.innerHTML='<div class="empty">—</div>';return}
+  el.innerHTML=bs.map(b=>'<div class="brow" data-k="'+esc(b.key)+'">'+
+    '<div class="bt">'+esc(b.name)+'</div>'+
+    '<label class="bf">الموبايل (واتساب الطلبات)<input dir="ltr" data-wa="'+esc(b.key)+'" value="'+esc(b.wa||'')+'" placeholder="2010xxxxxxxx"></label>'+
+    '<label class="bf">العنوان<input data-ad="'+esc(b.key)+'" value="'+esc(b.sub||'')+'"></label>'+
+    '<div class="bs"><button data-save="'+esc(b.key)+'">حفظ</button><span class="bok" id="bok-'+esc(b.key)+'"></span></div>'+
+  '</div>').join('');
+  el.querySelectorAll('[data-save]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const k=btn.getAttribute('data-save');
+      const wa=el.querySelector('[data-wa="'+k+'"]').value.trim();
+      const ad=el.querySelector('[data-ad="'+k+'"]').value.trim();
+      const ok=$('#bok-'+k);
+      btn.disabled=true;ok.textContent='';
+      try{
+        const r=await moRpc('mo_branch_save',{p_token:token,p_key:k,p_wa:wa,p_addr:ad});
+        if(r&&r.ok){ok.textContent='اتحفظ ✓';ok.style.color='#1f6b3a'}
+        else{ok.textContent='مش قادر أحفظ';ok.style.color='#a12b2b'}
+      }catch(e){ok.textContent='مش قادر أوصل للسيرفر';ok.style.color='#a12b2b'}
+      btn.disabled=false;
+    };
+  });
+}
+
 const STL={pending:'جديد',preparing:'تحت التجهيز',assigned:'مع الطيار',on_way:'في الطريق',delivered:'وصل',cancelled:'ملغي'};
 function moRpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
@@ -60,6 +88,7 @@ async function livePanels(){
       '<div class="dout" id="dout-'+b.key+'"></div></div>';
   }
   dc.innerHTML=dhtml;
+  branchPanel();
   dc.querySelectorAll('[data-add]').forEach(btn=>{
     btn.onclick=async()=>{
       const k=btn.getAttribute('data-add');
@@ -228,6 +257,15 @@ td b{font-weight:800}
 .cred{margin-top:6px;font-size:11.5px;background:#f4faf9;border:1px dashed var(--line);border-radius:9px;padding:7px 9px;line-height:1.9}
 .cred a{color:var(--teal);font-weight:800;margin-inline-start:6px}
 .empty2{font-size:11.5px;color:#9ab7b4}
+
+.brow{border-bottom:1px solid var(--line);padding:10px 0}
+.brow:last-child{border:0}
+.bt{font-weight:800;font-size:12.5px;color:var(--teal);margin-bottom:6px}
+.bf{display:block;font-size:11.5px;color:#6b8688;margin-top:6px}
+.bf input{width:100%;box-sizing:border-box;margin-top:3px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12.5px}
+.bs{display:flex;align-items:center;gap:8px;margin-top:7px}
+.bs button{border:0;border-radius:9px;background:var(--teal);color:#fff;font-family:inherit;font-weight:800;font-size:12px;padding:7px 14px}
+.bok{font-size:11.5px;font-weight:700}
 </style>
 </head>
 <body>
@@ -235,7 +273,7 @@ td b{font-weight:800}
 <div id="login">
   <form class="box" id="lform" autocomplete="on">
     <img src="https://moltina.github.io/icon-192.png" alt="مولتينا">
-    <h1>لوحة طلبات التطبيق</h1>
+    <h1>لوحة تحكم مولتينا</h1>
     <p class="sub">دخول خاص بإدارة مولتينا</p>
     <label>اسم المستخدم<input id="u" name="username" autocomplete="username" dir="ltr"></label>
     <label>الباسورد<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr"></label>
@@ -248,7 +286,7 @@ td b{font-weight:800}
 <div id="app" class="hide">
   <header class="bar"><div class="in">
     <img src="https://moltina.github.io/icon-192.png" alt="">
-    <div class="t"><b>طلبات تطبيق مولتينا</b><span id="upd">—</span></div>
+    <div class="t"><b>لوحة تحكم مولتينا</b><span id="upd">—</span></div>
     <button class="x" id="tomenu" style="background:var(--gold);color:#2b2108">المنيو</button>
     <button class="x" id="out">خروج</button>
   </div></header>
@@ -321,6 +359,9 @@ td b{font-weight:800}
 
     <h2 class="h">الطيارين</h2>
     <div class="card" id="drv-card"><div class="empty">—</div></div>
+
+    <h2 class="h">بيانات الفروع</h2>
+    <div class="card" id="branch-card"><div class="empty">—</div></div>
     <div class="note">
       <b>الأرقام دي معناها إيه:</b> التطبيق بيسجل الطلب لحظة ما العميل يدوس «ابعت الطلب على واتساب» — يعني العميل كتب اسمه وموبايله وجهّز السلة، والطلب اتفتح على واتساب الفرع. تأكيد إنه بعت الرسالة فعلاً بيحصل جوه واتساب ومش التطبيق اللي بيشوفه، فاعتبرها «طلبات جاهزة للفرع» ومطابقتها مع رسايل واتساب بتأكد الباقي.<br>
       البيانات كلها محفوظة في مشروع Supabase بتاعك (اسم الجدول <b>mo_orders</b>): <a id="sheet" href="https://supabase.com/dashboard/project/llpvfjpnrcyklgtdobwi/editor" target="_blank" rel="noopener">افتح جدول الطلبات</a><br>

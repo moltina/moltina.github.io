@@ -275,9 +275,11 @@ function moPhotos(){
  if(!window.PhotoKit)return;
  Object.keys(PHOTOS||{}).forEach(function(id){
   if(PHOTOS[id]&&PHOTOS[id].done)return;
+  if(!document.querySelector('img[data-ph="'+id+'"]'))return;
   PhotoKit.thumb(id).then(function(u){
-   if(!u)return;PHOTOS[id]={done:1};
+   if(!u)return;
    Array.prototype.forEach.call(document.querySelectorAll('img[data-ph="'+id+'"]'),function(im){im.src=u});
+   PHOTOS[id]={done:1};
   }).catch(function(){});
  });
 }
@@ -290,7 +292,7 @@ function moLoad(key){
  return moRpc('mo_menu',{p_branch:k}).then(function(d){
   if(k!==BRANCH.key)return false;
   if(!moApply(d))return false;
-  return moPk().then(function(){moPhotos();upd();return true});
+  return moPk().then(function(){upd();moPhotos();return true});
  }).catch(function(){return false});
 }
 
@@ -444,6 +446,7 @@ function upd(){
  const y=scrollY;
  if(page==='home')home();else if(page==='sections')sections();else if(page==='cart')cart();else branches();
  scrollTo(0,y);
+ try{moPhotos()}catch(e){}
 }
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-d],[data-go],[data-sec],[data-chip],[data-z],[data-p],[data-b]');if(!t)return;

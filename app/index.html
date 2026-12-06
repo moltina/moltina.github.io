@@ -408,16 +408,23 @@ function cartTotal(){return Math.round((sub()+(feeNow()||0))*100)/100}
 function ensureOrder(ph){
  var cur=ordStore(),sig=cartSig();
  var payload={items:cartItems(),total:cartTotal(),addr:(S.addr||'').trim(),note:(S.note||'').trim(),items_text:cartLines()};
- if(cur&&cur.order_id&&cur.sig===sig&&cur.status==='pending')return Promise.resolve({ok:true,order:cur,reused:true});
- if(cur&&cur.order_id&&cur.branch===BRANCH.key&&cur.status==='pending'){
-  return moRpc('mo_order_edit',{p_order:cur.order_id,p_token:cur.token,p_items:payload.items,p_total:payload.total,p_addr:payload.addr,p_note:payload.note,p_items_text:payload.items_text})
-   .then(function(r){
-    if(r&&r.ok){var o=Object.assign({},cur,{sig:sig,total:payload.total,items:payload.items});ordSave(o);return {ok:true,order:o,edited:true}}
-    if(r&&r.error==='locked'){var o2=Object.assign({},cur,{status:r.status||'preparing'});ordSave(o2);return {ok:false,error:'locked',order:o2}}
-    return createOrder(ph,payload,sig);
-   });
- }
- return createOrder(ph,payload,sig);
+ if(!cur||!cur.order_id||cur.branch!==BRANCH.key)return createOrder(ph,payload,sig);
+ return moRpc('mo_order_status',{p_order:cur.order_id,p_token:cur.token}).then(function(s){
+  if(s&&s.ok&&s.status&&s.status!=='pending'){
+   var o2=Object.assign({},cur,{status:s.status,items:s.items||cur.items,total:s.total||cur.total});
+   ordSave(o2);return {ok:false,error:'locked',order:o2};
+  }
+  if(cur.status==='pending'&&cur.sig===sig)return {ok:true,order:cur,reused:true};
+  if(cur.status==='pending'){
+   return moRpc('mo_order_edit',{p_order:cur.order_id,p_token:cur.token,p_items:payload.items,p_total:payload.total,p_addr:payload.addr,p_note:payload.note,p_items_text:payload.items_text})
+    .then(function(r){
+     if(r&&r.ok){var o=Object.assign({},cur,{sig:sig,total:payload.total,items:payload.items});ordSave(o);return {ok:true,order:o,edited:true}}
+     if(r&&r.error==='locked'){var o3=Object.assign({},cur,{status:r.status||'preparing'});ordSave(o3);return {ok:false,error:'locked',order:o3}}
+     return createOrder(ph,payload,sig);
+    });
+  }
+  return createOrder(ph,payload,sig);
+ }).catch(function(){return {ok:false,error:'offline',order:cur}});
 }
 function createOrder(ph,payload,sig){
  return moRpc('mo_order_create',{p_branch:BRANCH.key,p_name:(S.name||'').trim(),p_phone:ph,p_addr:payload.addr,p_note:payload.note,p_items:payload.items,p_total:payload.total,p_items_text:payload.items_text})
@@ -512,6 +519,7 @@ function cart(){
   try{res=await ensureOrder(ph)}catch(e){res={ok:false,error:'net'}}
   sending=false;if(btn){btn.disabled=false;btn.style.opacity=''}
   if(res.ok===false&&res.error==='locked'){toast('الطلب اتقبل في الفرع خلاص — مش هينفع يتعدل');go('order');return}
+  if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
   if(res.ok===false)toast('مش قادر أسجل الطلب دلوقتي — الفرع هيتابع معاك على واتساب');

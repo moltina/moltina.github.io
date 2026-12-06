@@ -845,7 +845,7 @@ async function mAct(el){
   var act=el.dataset.mact, id=el.dataset.item, sec=el.dataset.sec;
   try{
     if(act==='sec-save'){
-      var card=el.closest('[data-sec]'), t=card.querySelector('input[data-f="title"]').value.trim();
+      var card=el.closest('.card[data-sec]'), t=card.querySelector('input[data-f="title"]').value.trim();
       if(!t){toastM('اكتب اسم القسم');return}
       var secObj=(MDATA.sections||[]).filter(function(x){return x.id===sec})[0];
       await rpc('mo_section_save',{p_token:token,p_branch:MBR,p_id:sec,p_title:t,p_sort:secObj?secObj.sort:0,p_wt:!!(secObj&&secObj.wt)});
@@ -864,7 +864,7 @@ async function mAct(el){
       toastM('اتضاف');mLoad(MBR);return;
     }
     if(act==='item-save'){
-      var row=el.closest('[data-item]'), found=mFindItem(id); if(!found)return;
+      var row=el.closest('.row2[data-item]'), found=mFindItem(id); if(!found)return;
       var name=row.querySelector('input[data-f="name"]').value.trim();
       var price=Number(row.querySelector('input[data-f="price"]').value);
       var note=row.querySelector('input[data-f="note"]').value.trim();

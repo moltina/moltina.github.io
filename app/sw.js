@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='ab7dc68e2e';
+const BUILD='ef8144a314';
 const CACHE='molapp-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest'];
 self.addEventListener('install',e=>{
@@ -18,10 +18,11 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);
       try{
-        const res=await Promise.race([fetch(r,{cache:'no-store'}),timeout(4000)]);
+        const res=await Promise.race([fetch(r,{cache:'no-store'}),timeout(8000)]);
         if(res&&res.ok) c.put('index.html',res.clone());
         return res;
       }catch(_){
+        fetch(r,{cache:'reload'}).then(res=>{if(res&&res.ok)c.put('index.html',res.clone())}).catch(()=>{});
         return (await c.match('index.html'))||(await c.match('./'))||Response.error();
       }
     })());

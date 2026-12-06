@@ -16,7 +16,89 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="طلبات مولتينا">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+/* ---------- live orders + drivers (owner) ---------- */
+const STL={pending:'جديد',preparing:'تحت التجهيز',assigned:'مع الطيار',on_way:'في الطريق',delivered:'وصل',cancelled:'ملغي'};
+function moRpc(fn,args){
+  return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
+   .then(r=>r.text().then(t=>{if(!r.ok){throw new Error(t)}return t?JSON.parse(t):null}));
+}
+async function livePanels(){
+  const lc=$('#live-card'), dc=$('#drv-card');
+  if(!lc||!token)return;
+  let branches=[];
+  try{const b=await moRpc('mo_branch_list',{p_token:token});branches=(b&&b.branches)||[]}catch(e){}
+  let rows=[];
+  for(const b of branches){
+    try{
+      const r=await moRpc('mo_orders_live',{p_token:token,p_branch_key:b.key});
+      (r&&r.orders||[]).forEach(o=>rows.push(Object.assign({_b:b.name||b.key},o)));
+    }catch(e){}
+  }
+  rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  const live=rows.filter(o=>o.status!=='delivered'&&o.status!=='cancelled');
+  lc.innerHTML=live.length?live.map(o=>{
+    const items=(o.items||[]).map(x=>x.qty+'× '+esc(x.name)).join(' · ');
+    return '<div class="lrow">'+
+      '<div class="lhead"><b>'+esc(o._b)+'</b><span class="st st-'+o.status+'">'+(STL[o.status]||o.status)+'</span>'+
+      '<span class="num">'+fmt(o.total)+' ج.م</span></div>'+
+      '<div class="lmeta">'+esc(o.name||'')+(o.phone?' · '+esc(o.phone):'')+(o.driver_name?' · الطيار: '+esc(o.driver_name):' · مفيش طيار')+'</div>'+
+      '<div class="litems">'+items+'</div>'+
+      (o.addr?'<div class="laddr">'+esc(o.addr)+'</div>':'')+
+      '<div class="ltime">'+when(o.created_at)+'</div>'+
+    '</div>';
+  }).join(''):'<div class="empty">مفيش طلبات شغالة دلوقتي</div>';
+
+  let dhtml='';
+  for(const b of branches){
+    let ds=[];
+    try{const r=await moRpc('mo_driver_list',{p_token:token,p_branch_key:b.key});ds=(r&&r.drivers)||[]}catch(e){}
+    dhtml+='<div class="dbranch"><div class="dbt">'+esc(b.name||b.key)+'</div>'+
+      (ds.length?ds.map(d=>'<div class="drow"><div><b>'+esc(d.name)+'</b><span>'+esc(d.username)+(d.phone?' · '+esc(d.phone):'')+(d.active?'':' · موقوف')+'</span></div>'+
+        '<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button></div>').join(''):'<div class="empty2">مفيش طيارين</div>')+
+      '<div class="dadd"><input data-nm="'+b.key+'" placeholder="اسم الطيار"><input data-ph="'+b.key+'" placeholder="الموبايل" dir="ltr"><button data-add="'+b.key+'">إضافة</button></div>'+
+      '<div class="dout" id="dout-'+b.key+'"></div></div>';
+  }
+  dc.innerHTML=dhtml;
+  dc.querySelectorAll('[data-add]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const k=btn.getAttribute('data-add');
+      const nm=dc.querySelector('[data-nm="'+k+'"]').value.trim();
+      const ph=dc.querySelector('[data-ph="'+k+'"]').value.trim();
+      const out=$('#dout-'+k);
+      btn.disabled=true;
+      try{
+        const r=await moRpc('mo_driver_create',{p_token:token,p_name:nm,p_phone:ph,p_branch:k});
+        if(r&&r.ok){
+          out.innerHTML='<div class="cred">اسم المستخدم <b>'+esc(r.username)+'</b> · الباسورد <b>'+esc(r.password)+'</b> <a target="_blank" rel="noopener" href="'+waDrv(nm,ph,r.username,r.password)+'">واتساب</a></div>';
+          await livePanels();
+        } else out.textContent='مش قادر أضيف، جرب تاني';
+      }catch(e){out.textContent='مش قادر أوصل للسيرفر'}
+      btn.disabled=false;
+    };
+  });
+  dc.querySelectorAll('[data-rst]').forEach(btn=>{
+    btn.onclick=async()=>{
+      btn.disabled=true;
+      try{
+        const r=await moRpc('mo_driver_reset',{p_token:token,p_id:Number(btn.getAttribute('data-rst'))});
+        if(r&&r.ok){const out=btn.closest('.dbranch').querySelector('.dout');out.innerHTML='<div class="cred">باسورد جديد — اسم المستخدم <b>'+esc(r.username)+'</b> · الباسورد <b>'+esc(r.password)+'</b> <a target="_blank" rel="noopener" href="'+waDrv(r.name||'',r.phone||'',r.username,r.password)+'">واتساب</a></div>'}
+      }catch(e){}
+      btn.disabled=false;
+    };
+  });
+}
+function waDrv(name,phone,user,pw){
+  const txt='أهلاً '+name+'، دي بيانات الدخول لصفحة الطيارين بتاعة مولتينا:\nhttps://moltina.github.io/driver/\nاسم المستخدم: '+user+'\nالباسورد: '+pw;
+  const d=String(phone||'').replace(/[^0-9]/g,'');
+  let intl='';
+  if(/^01[0-9]{9}$/.test(d))intl='20'+d.slice(1);
+  else if(/^20[0-9]{10}$/.test(d))intl=d;
+  else if(/^[0-9]{10,15}$/.test(d))intl=d;
+  return intl?('https://wa.me/'+intl+'?text='+encodeURIComponent(txt)):'#';
+}
+
+</script>
 <style>
 :root{--ink:#0b3d41;--teal:#0b4a4f;--teal2:#14777a;--mint:#c3e6e1;--gold:#b8934a;--cream:#d8efec;--card:#f3fbfa;--muted:#4d7a7c;--line:#b5dad6;--r:18px;--dark:#04262a;--gold2:#f4dd9b}
 *{box-sizing:border-box}
@@ -121,6 +203,31 @@ td b{font-weight:800}
 #vmenu .add{width:100%;padding:13px;border-radius:14px;background:var(--teal);color:#fff;font-weight:800;font-size:15px;margin-top:6px}
 #vmenu .note{font-size:12px;color:var(--muted);margin:2px 0 12px;line-height:1.6}
 @media(max-width:520px){#vmenu .row2{grid-template-columns:40px 1fr 70px}#vmenu .row2 .nt{grid-column:1/-1}}
+
+.lrow{border-bottom:1px solid var(--line);padding:10px 0}
+.lrow:last-child{border:0}
+.lhead{display:flex;align-items:center;gap:8px;font-size:13px}
+.lhead .num{margin-inline-start:auto;font-weight:800;color:var(--teal)}
+.st{font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:#eef4f3;color:#0b4a4f}
+.st-pending{background:#fff3d6;color:#8a6a1e}
+.st-preparing{background:#e7f0ff;color:#1d4f8f}
+.st-assigned,.st-on_way{background:#e8f7ee;color:#1f6b3a}
+.lmeta{font-size:11.5px;color:#6b8688;margin-top:3px}
+.litems{font-size:12px;margin-top:4px}
+.laddr{font-size:11.5px;color:#6b8688;margin-top:2px}
+.ltime{font-size:10.5px;color:#9ab7b4;margin-top:3px}
+.dbranch{border-bottom:1px solid var(--line);padding:10px 0}
+.dbranch:last-child{border:0}
+.dbt{font-weight:800;font-size:12.5px;color:var(--teal);margin-bottom:6px}
+.drow{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0}
+.drow span{display:block;font-size:11px;color:#6b8688}
+.drow .mini-b{margin-inline-start:auto}
+.dadd{display:flex;gap:6px;margin-top:6px}
+.dadd input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12px}
+.dadd button{border:0;border-radius:9px;background:var(--teal);color:#fff;font-family:inherit;font-weight:800;font-size:12px;padding:7px 12px}
+.cred{margin-top:6px;font-size:11.5px;background:#f4faf9;border:1px dashed var(--line);border-radius:9px;padding:7px 9px;line-height:1.9}
+.cred a{color:var(--teal);font-weight:800;margin-inline-start:6px}
+.empty2{font-size:11.5px;color:#9ab7b4}
 </style>
 </head>
 <body>
@@ -208,6 +315,12 @@ td b{font-weight:800}
       </table>
     </div>
 
+
+    <h2 class="h">الطلبات الحية</h2>
+    <div class="card" id="live-card"><div class="empty">—</div></div>
+
+    <h2 class="h">الطيارين</h2>
+    <div class="card" id="drv-card"><div class="empty">—</div></div>
     <div class="note">
       <b>الأرقام دي معناها إيه:</b> التطبيق بيسجل الطلب لحظة ما العميل يدوس «ابعت الطلب على واتساب» — يعني العميل كتب اسمه وموبايله وجهّز السلة، والطلب اتفتح على واتساب الفرع. تأكيد إنه بعت الرسالة فعلاً بيحصل جوه واتساب ومش التطبيق اللي بيشوفه، فاعتبرها «طلبات جاهزة للفرع» ومطابقتها مع رسايل واتساب بتأكد الباقي.<br>
       البيانات كلها محفوظة في مشروع Supabase بتاعك (اسم الجدول <b>mo_orders</b>): <a id="sheet" href="https://supabase.com/dashboard/project/llpvfjpnrcyklgtdobwi/editor" target="_blank" rel="noopener">افتح جدول الطلبات</a><br>
@@ -711,6 +824,7 @@ async function load(){
 }
 function render(d){
   setTimeout(moPanels,0);
+  setTimeout(livePanels,10);
   $('#s-count').textContent=fmt(d.count);
   $('#s-all').textContent='من إجمالي '+fmt(d.allCount)+' طلب';
   $('#s-cust').textContent=fmt(d.customers);

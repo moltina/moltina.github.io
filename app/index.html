@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مولتينا">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})});var _rl=0;navigator.serviceWorker.addEventListener('controllerchange',function(){if(_rl)return;_rl=1;location.reload()})}</script>
 
 <style>
 #pwa-b{position:fixed;left:12px;right:12px;bottom:12px;z-index:45;max-width:460px;margin:0 auto;display:none;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#0b4a4f;color:#fff;font-family:'Cairo',system-ui,sans-serif;box-shadow:0 14px 34px rgba(0,0,0,.35);border:1px solid rgba(216,178,106,.55);direction:rtl;animation:pwain .5s ease both}
@@ -220,6 +220,80 @@ const ORDER=['obour','b1','b2','b3','b4'];
 let BRANCH,SECTIONS,ZONES,FREE_OVER,ITEMS;
 // أقسام بتتباع بالوزن (ربع / نص / كيلو) والسعر في المنيو للكيلو
 const WSEC=['sharqi','nawaem','zeyout','b-sharqi','b-zeyout'];const WL={'0.25':'ربع كيلو','0.5':'نص كيلو','1':'كيلو'};
+/* ===== منيو لايف من قاعدة البيانات + صور الأصناف ===== */
+const MO_BASE=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
+const MO_ORIGIN=MO_BASE.replace(/\/rest\/v1$/,'');
+const MO_KEY=(window.ORD&&window.ORD.key)||'';
+let PHOTOS={},MOLIVE=false;
+try{document.head.insertAdjacentHTML('beforeend','<style>.item .ph{width:96px;height:96px;border-radius:12px;object-fit:cover;background:#e8f4f2;flex:0 0 96px;border:1px solid var(--line);cursor:zoom-in}.item.wt .top .ph{width:72px;height:72px;flex:0 0 72px}.line .ph{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:0 0 72px;background:#e8f4f2;border:1px solid var(--line)}</style>')}catch(e){}
+function moRpc(fn,body){
+ return fetch(MO_BASE+'/rpc/'+fn,{method:'POST',headers:{'apikey':MO_KEY,'Authorization':'Bearer '+MO_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{}),cache:'no-store'})
+  .then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t||('http '+r.status));return t?JSON.parse(t):null})});
+}
+function moShort(id){return String(id||'').split(':').pop()}
+function moMigrate(){
+ S.carts=S.carts||{};
+ Object.keys(S.carts).forEach(function(bk){
+  const c=S.carts[bk]||{},out={};
+  Object.keys(c).forEach(function(k){out[(k.indexOf(bk+':')===0)?k:(bk+':'+k)]=c[k]});
+  S.carts[bk]=out;
+ });
+ if(S.branch&&S.carts[S.branch])S.cart=S.carts[S.branch];
+ save();
+}
+function moApply(d){
+ if(!d||!d.sections||!d.sections.length)return false;
+ const secs=[];
+ d.sections.forEach(function(sec){
+  const rows=sec.rows||[];if(!rows.length)return;
+  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
+ });
+ if(!secs.length)return false;
+ SECTIONS=secs;
+ if(d.branch){
+  if(d.branch.zones&&d.branch.zones.length)ZONES=d.branch.zones;
+  if(d.branch.freeOver!==undefined&&d.branch.freeOver!==null)FREE_OVER=d.branch.freeOver;
+  if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
+ }
+ ITEMS={};
+ SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title,wt:s.wt}})});
+ PHOTOS=d.photos||{};MOLIVE=true;
+ if(!SECTIONS.some(function(s){return s.id===cur}))cur=SECTIONS[0].id;
+ if(S.zone!==null&&S.zone>=ZONES.length)S.zone=null;
+ return true;
+}
+function moPk(){
+ if(window.PhotoKit)return Promise.resolve(true);
+ return new Promise(function(res){
+  const sc=document.createElement('script');sc.src='photo-kit.js?v=1';
+  sc.onload=function(){try{PhotoKit.init({supa:MO_ORIGIN,key:MO_KEY,prefix:'mo_'});PhotoKit.wireViewer('.sec')}catch(e){}res(true)};
+  sc.onerror=function(){res(false)};
+  document.head.appendChild(sc);
+ });
+}
+function moPhotos(){
+ if(!window.PhotoKit)return;
+ Object.keys(PHOTOS||{}).forEach(function(id){
+  if(PHOTOS[id]&&PHOTOS[id].done)return;
+  PhotoKit.thumb(id).then(function(u){
+   if(!u)return;PHOTOS[id]={done:1};
+   Array.prototype.forEach.call(document.querySelectorAll('img[data-ph="'+id+'"]'),function(im){im.src=u});
+  }).catch(function(){});
+ });
+}
+function moPhotoCell(it){
+ if(!it||!PHOTOS[it.id])return '';
+ return '<img class="ph" data-ph="'+it.id+'" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">';
+}
+function moLoad(key){
+ const k=key||BRANCH.key;
+ return moRpc('mo_menu',{p_branch:k}).then(function(d){
+  if(k!==BRANCH.key)return false;
+  if(!moApply(d))return false;
+  return moPk().then(function(){moPhotos();upd();return true});
+ }).catch(function(){return false});
+}
+
 function fmt(n){return Number.isInteger(n)?String(n):String(Math.round(n*100)/100)}
 function LK(k){const p=k.split('@'),b=ITEMS[p[0]];if(!b)return null;if(p.length<2)return b;const w=+p[1];return {id:k,name:b.name,label:b.name+' · '+WL[p[1]],price:b.price*w,sec:b.sec}}
 const S=(function(){try{return JSON.parse(localStorage.getItem('mol-app')||'{}')}catch(e){return {}}})();
@@ -235,14 +309,15 @@ function setBranch(key){
 }
 let page='home',cur='',q='';
 setBranch(S.branch);S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;
+moMigrate();moLoad(S.branch);
 const IC_PLUS='+';
 function count(){return Object.values(S.cart).reduce((a,b)=>a+b,0)}
 function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(LK(k)?LK(k).price*v:0),0)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
 function itemHTML(it){
- if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt"><div class="top"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
- const n=S.cart[it.id]||0;return `<div class="item"><span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
+ if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
+ const n=S.cart[it.id]||0;return `<div class="item">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
 function feeNow(){return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
@@ -315,7 +390,7 @@ function cart(){
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
  const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
  $('#p-cart').innerHTML=`
- <div class="card">${ids.map(k=>{const it=LK(k),n=S.cart[k];return `<div class="line"><span class="nm">${it.label||it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${fmt(it.price*n)}</bdi></span></div>`}).join('')}</div>
+ <div class="card">${ids.map(k=>{const it=LK(k),n=S.cart[k];return `<div class="line">${moPhotoCell({id:k.split('@')[0]})}<span class="nm">${it.label||it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${fmt(it.price*n)}</bdi></span></div>`}).join('')}</div>
  ${dl?`<button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
  <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${fmt(Math.round(left*100)/100)}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>`:''}
  <div class="card" style="margin-top:12px">
@@ -378,7 +453,7 @@ document.addEventListener('click',e=>{
  else if(t.dataset.chip){cur=t.dataset.chip;q='';upd()}
  else if(t.dataset.z!==undefined){S.zone=+t.dataset.z;save();$('#zsheet').classList.remove('on');upd()}
  else if(t.dataset.p){go(t.dataset.p)}
- else if(t.dataset.b){if(t.dataset.b!==BRANCH.key){setBranch(t.dataset.b);S.zone=null;q='';save();toast('اتغير الفرع: '+BRANCH.name)}$('#zsheet').classList.remove('on');go('home')}
+ else if(t.dataset.b){if(t.dataset.b!==BRANCH.key){setBranch(t.dataset.b);S.zone=null;q='';save();moLoad(t.dataset.b);toast('اتغير الفرع: '+BRANCH.name)}$('#zsheet').classList.remove('on');go('home')}
 });
 $('#zx').onclick=()=>$('#zsheet').classList.remove('on');
 $('#zsheet').addEventListener('click',e=>{if(e.target.id==='zsheet')e.target.classList.remove('on')});

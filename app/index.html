@@ -380,6 +380,24 @@ function normPhone(v){
  return /^01[0125]\d{8}$/.test(s)?s:'';
 }
 // بيسجل الطلب في قاعدة بيانات مولتينا قبل فتح واتساب (مش بيوقف الطلب لو التسجيل فشل)
+
+function moBranchLive(){
+ try{
+  const base=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
+  if(!base||!BRANCH)return;
+  fetch(base+'/rpc/mo_branches_public',{method:'POST',headers:{'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
+   .then(function(r){return r.json()})
+   .then(function(j){
+     const b=((j&&j.branches)||[]).find(function(x){return x.key===BRANCH.key});
+     if(!b)return;
+     if(b.wa)BRANCH.wa=String(b.wa).replace(/[^0-9]/g,'');
+     if(b.sub)BRANCH.sub=b.sub;
+     if(b.zones&&b.zones.length)BRANCH.zones=b.zones;
+     if(b.free_over!==null&&b.free_over!==undefined)BRANCH.freeOver=Number(b.free_over);
+     try{ZONES=BRANCH.zones||[];FREE_OVER=BRANCH.freeOver===undefined?null:BRANCH.freeOver}catch(e){}
+   }).catch(function(){});
+ }catch(e){}
+}
 function moVisit(){
  try{
   const d=new Date(),k='mo-v-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -391,6 +409,7 @@ function moVisit(){
  }catch(e){}
 }
 moVisit();
+moBranchLive();
 function moBase(){return (window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'')}
 function moRpc(fn,args){
  return fetch(moBase()+'/rpc/'+fn,{method:'POST',headers:{'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'})

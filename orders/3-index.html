@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b4a4f">
+<title>مولتينا | لوحة طلبات التطبيق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="https://moltina.github.io/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="https://moltina.github.io/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طلبات مولتينا">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<style>
+:root{--ink:#0b3d41;--teal:#0b4a4f;--teal2:#14777a;--mint:#c3e6e1;--gold:#b8934a;--cream:#d8efec;--card:#f3fbfa;--muted:#4d7a7c;--line:#b5dad6;--r:18px;--dark:#04262a;--gold2:#f4dd9b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Cairo',system-ui,sans-serif;background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--dark);padding:20px}
+#login .box{background:var(--teal);border:1.5px solid rgba(216,178,106,.55);border-radius:22px;padding:30px 26px;width:100%;max-width:360px;box-shadow:0 14px 40px rgba(0,0,0,.4);text-align:center}
+#login img{height:64px;width:64px;border-radius:16px;border:1.5px solid rgba(216,178,106,.6);margin-bottom:12px}
+#login h1{font-size:19px;font-weight:800;color:var(--gold2);margin:0 0 4px}
+#login .sub{font-size:12.5px;color:#cfe9e5;opacity:.8;margin:0 0 20px}
+#login label{display:block;text-align:right;font-size:12px;font-weight:700;color:#cfe9e5;margin:0 0 12px}
+#login input{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(216,178,106,.35);background:#f3fbfa;color:#0b3d41;font-size:15px;font-weight:600}
+#login button{width:100%;margin-top:6px;background:linear-gradient(180deg,var(--gold2),#d8b26a);color:#2b2108;font-weight:800;font-size:15px;padding:12px;border-radius:13px}
+#login button:disabled{opacity:.6}
+#login .err{min-height:18px;font-size:12.5px;font-weight:700;color:#ffb4a8;margin:12px 0 0}
+/* app */
+
+/* ===== analytics: daily + monthly ===== */
+.bars{display:flex;align-items:stretch;gap:3px;height:100px;direction:ltr;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-width:3px}
+.bars .b i{display:block;background:var(--teal2);border-radius:3px 3px 0 0;min-height:1px}
+.bars .b u{display:block;background:var(--gold);border-radius:3px 3px 0 0;min-height:1px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);font-weight:700;margin:6px 2px 0;flex-wrap:wrap}
+.legend em{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px}
+.mini{width:100%;border-collapse:collapse;font-size:13px}
+.mini th{background:var(--mint);font-size:12px;font-weight:800;padding:8px 10px;text-align:right;white-space:nowrap}
+.mini td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+.mini tr:nth-child(even) td{background:#f8fdfc}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mrow input[type=month]{font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.mrow button{font-size:13px;font-weight:700;padding:9px 14px;border-radius:12px;background:var(--teal2);color:#fff;border:0}
+.mrow button.ghost{background:#fff;color:var(--teal);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 4px}
+@media(min-width:600px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:700}
+.kpi .v{font-size:20px;font-weight:800;margin-top:2px}
+.kpi .s{font-size:11.5px;color:var(--muted);font-weight:600}
+header.bar{position:sticky;top:0;z-index:10;background:rgba(216,239,236,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.bar .in{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+header.bar img{height:36px;width:36px;border-radius:10px}
+header.bar .t{flex:1;min-width:0}
+header.bar .t b{display:block;font-size:15px;font-weight:800}
+header.bar .t span{font-size:11.5px;color:var(--muted);font-weight:600}
+header.bar .x{font-size:12.5px;font-weight:700;color:var(--teal);background:var(--mint);padding:8px 14px;border-radius:11px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chips button{font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:999px;background:#eaf6f4;color:var(--teal);border:1px solid var(--line)}
+.chips button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.dl{background:linear-gradient(180deg,#f4dd9b,#d8b26a)!important;color:#2b2108!important;border-color:#c9a55e!important;font-weight:800!important}
+.dl:disabled{opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat .l{font-size:11.5px;font-weight:700;color:var(--muted)}
+.stat .v{font-size:24px;font-weight:800;margin-top:4px;line-height:1.1}
+.stat .s{font-size:11px;color:var(--muted);font-weight:600;margin-top:4px}
+h2.h{font-size:15px;font-weight:800;margin:20px 2px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.brow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e3f2f0}
+.brow:last-child{border-bottom:0}
+.brow .n{flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .c{font-size:13px;font-weight:800;color:var(--teal2);white-space:nowrap}
+.brow .v{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.bar{height:6px;border-radius:99px;background:#e3f2f0;overflow:hidden;flex:1;max-width:180px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal));border-radius:99px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:right;font-size:11px;color:var(--muted);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 4px;border-bottom:1px solid #e9f5f3;vertical-align:top}
+td .it{font-size:11px;color:var(--muted);font-weight:600;line-height:1.55;margin-top:3px}
+td b{font-weight:800}
+.tel{color:var(--teal2);text-decoration:none;font-weight:700;direction:ltr;display:inline-block}
+.note{font-size:11.5px;line-height:1.8;color:var(--muted);font-weight:600;background:#eaf6f4;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px}
+.note b{color:var(--ink)}
+.note a{color:var(--teal2);font-weight:800}
+.empty{text-align:center;font-size:13px;color:var(--muted);font-weight:700;padding:26px 0}
+.pill{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--mint);color:var(--teal)}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="box" id="lform" autocomplete="on">
+    <img src="https://moltina.github.io/icon-192.png" alt="مولتينا">
+    <h1>لوحة طلبات التطبيق</h1>
+    <p class="sub">دخول خاص بإدارة مولتينا</p>
+    <label>اسم المستخدم<input id="u" name="username" autocomplete="username" dir="ltr"></label>
+    <label>الباسورد<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr"></label>
+    <label id="p2wrap" class="hide">تأكيد الباسورد<input id="p2" name="password2" type="password" autocomplete="new-password" dir="ltr"></label>
+    <button id="go" type="submit">دخول</button>
+    <p class="err" id="err"></p>
+  </form>
+</div>
+
+<div id="app" class="hide">
+  <header class="bar"><div class="in">
+    <img src="https://moltina.github.io/icon-192.png" alt="">
+    <div class="t"><b>طلبات تطبيق مولتينا</b><span id="upd">—</span></div>
+    <button class="x" id="out">خروج</button>
+  </div></header>
+  <div class="wrap">
+    <div class="chips" id="chips">
+      <button data-r="today">النهارده</button>
+      <button data-r="7">٧ أيام</button>
+      <button data-r="30" class="on">٣٠ يوم</button>
+      <button data-r="all">الكل</button>
+      <button class="dl" id="exp-orders">تحميل الطلبات CSV</button>
+      <button class="dl" id="exp-customers">تحميل العملاء CSV</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="l">زيارات التطبيق</div><div class="v" id="s-visits">—</div><div class="s">من عداد الزيارات</div></div>
+      <div class="stat"><div class="l">عدد الطلبات</div><div class="v" id="s-count">—</div><div class="s" id="s-all"></div></div>
+      <div class="stat"><div class="l">عملاء مختلفين</div><div class="v" id="s-cust">—</div><div class="s">بالموبايل</div></div>
+      <div class="stat"><div class="l">قيمة الطلبات</div><div class="v" id="s-val">—</div><div class="s">ج.م</div></div>
+      <div class="stat"><div class="l">متوسط الطلب</div><div class="v" id="s-avg">—</div><div class="s">ج.م</div></div>
+    </div>
+
+    <h2 class="h">الزيارات يوم بيوم</h2>
+    <div class="bars" id="ch-visits"><div class="empty">—</div></div>
+    <h2 class="h">الطلبات يوم بيوم</h2>
+    <div class="bars" id="ch-orders"><div class="empty">—</div></div>
+    <div class="legend"><span><em style="background:var(--teal2)"></em>زيارات</span><span><em style="background:var(--gold)"></em>طلبات</span></div>
+
+    <h2 class="h">تفصيل يوم بيوم</h2>
+    <div class="card" style="overflow-x:auto">
+      <table class="mini">
+        <thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات</th></tr></thead>
+        <tbody id="daily"><tr><td colspan="4" class="empty">—</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2 class="h">تقرير الشهر</h2>
+    <div class="card">
+      <div class="mrow">
+        <input type="month" id="mo">
+        <button id="mo-go">اعرض التقرير</button>
+        <button class="ghost" id="mo-csv">تنزيل CSV</button>
+      </div>
+    </div>
+    <div id="mo-out"></div>
+
+    <h2 class="h">الطلبات حسب الفرع</h2>
+    <div class="card" id="branches"><div class="empty">—</div></div>
+
+    <div class="two">
+      <div>
+        <h2 class="h">أكتر عملاء بيطلبوا</h2>
+        <div class="card" id="top-count"><div class="empty">—</div></div>
+      </div>
+      <div>
+        <h2 class="h">أكتر عملاء بالفلوس</h2>
+        <div class="card" id="top-value"><div class="empty">—</div></div>
+      </div>
+    </div>
+
+    <h2 class="h">آخر الطلبات</h2>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>الوقت</th><th>الاسم</th><th>الموبايل</th><th>الفرع</th><th>الإجمالي</th></tr></thead>
+        <tbody id="recent"><tr><td colspan="5" class="empty">—</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <b>الأرقام دي معناها إيه:</b> التطبيق بيسجل الطلب لحظة ما العميل يدوس «ابعت الطلب على واتساب» — يعني العميل كتب اسمه وموبايله وجهّز السلة، والطلب اتفتح على واتساب الفرع. تأكيد إنه بعت الرسالة فعلاً بيحصل جوه واتساب ومش التطبيق اللي بيشوفه، فاعتبرها «طلبات جاهزة للفرع» ومطابقتها مع رسايل واتساب بتأكد الباقي.<br>
+      البيانات كلها محفوظة في مشروع Supabase بتاعك (اسم الجدول <b>mo_orders</b>): <a id="sheet" href="https://supabase.com/dashboard/project/llpvfjpnrcyklgtdobwi/editor" target="_blank" rel="noopener">افتح جدول الطلبات</a><br>
+      العدّاد بدأ من ٥ ديسمبر ٢٠٢٦ — أي طلب أقدم من كده مش موجود.<br>
+      تقدر تثبّتها على شاشتك كتطبيق: من قائمة المتصفح ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
+    </div>
+  </div>
+</div>
+
+<script>
+const SB='https://llpvfjpnrcyklgtdobwi.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
+const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+const $=s=>document.querySelector(s);
+let token=sessionStorage.getItem('mol-dash')||'';
+let range='30',timer=null;
+
+function loadVisits(){
+  const el=$('#s-visits'); if(!el) return;
+  fetch('https://abacus.jasoncameron.dev/info/moltina-app-x9k2q7/visits',{cache:'no-store'})
+    .then(r=>r.json())
+    .then(d=>{el.textContent=fmt(Math.max(0,Number(d.value)||0))})
+    .catch(()=>{el.textContent='—'});
+}
+function fmt(n){const x=Number(n)||0;return x.toLocaleString('en-US',{maximumFractionDigits:2})}
+function when(t){
+  const d=new Date(t);
+  return d.toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function rpc(fn,args){
+  return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
+    .then(r=>r.json().then(j=>{
+      if(j&&typeof j==='object'&&!Array.isArray(j)&&(j.ok!==undefined||j.error))return j;
+      if(j&&j.message)return {ok:false,error:j.message};
+      return j;
+    }));
+}
+function csvCell(v){const s=String(v==null?'':v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function toCsv(head,rows){
+  const out=[head.map(csvCell).join(',')];
+  rows.forEach(r=>out.push(r.map(csvCell).join(',')));
+  return out.join('\r\n');
+}
+const CSV_HEAD={orders:['الوقت','الاسم','الموبايل','الفرع','الأصناف','الإجمالي','عدد الأصناف','العنوان','ملاحظات'],
+                customers:['الاسم','الموبايل','عدد الطلبات','إجمالي القيمة','آخر طلب']};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function post(body){
+  if(body.action==='login')return rpc('mo_login',{p_user:body.u,p_pw:body.pw});
+  if(body.action==='setup')return rpc('mo_setup',{p_user:body.u,p_pw:body.pw});
+  if(body.action==='data'){
+    if(body.logout)return rpc('mo_logout',{p_token:body.token});
+    return rpc('mo_data',{p_token:body.token,p_range:body.range});
+  }
+  if(body.action==='export'){
+    return rpc('mo_export',{p_token:body.token,p_range:body.range,p_what:body.what}).then(r=>{
+      if(!r||!r.ok)return r||{ok:false,error:'net'};
+      const rows=r.rows||[];
+      if(!rows.length)return {ok:true,csv:'',name:''};
+      return {ok:true,csv:toCsv(CSV_HEAD[r.what]||[],rows),name:'moltina-'+r.what+'-'+stamp()+'.csv'};
+    });
+  }
+  return Promise.resolve({ok:false,error:'bad'});
+}
+let setupMode=false;
+function paintLogin(){
+  const f=$('#lform');
+  if(setupMode){
+    f.querySelector('h1').textContent='إعداد أول مرة';
+    f.querySelector('.sub').textContent='اختار اسم مستخدم وباسورد خاصين بيك، وهما اللي هتدخل بيهم من بعد كده';
+    $('#p2wrap').classList.remove('hide');
+    $('#go').textContent='حفظ ودخول';
+    $('#p').setAttribute('autocomplete','new-password');
+  }else{
+    f.querySelector('h1').textContent='لوحة طلبات التطبيق';
+    f.querySelector('.sub').textContent='دخول خاص بإدارة مولتينا';
+    $('#p2wrap').classList.add('hide');
+    $('#go').textContent='دخول';
+    $('#p').setAttribute('autocomplete','current-password');
+  }
+}
+
+/* ================= analytics panels ================= */
+function moMoney(n){var v=Number(n)||0;return (Math.round(v*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function moDayLbl(iso){var p=String(iso).slice(0,10).split('-');return p[2]+'/'+p[1]}
+function moChart(rows,key,tag){
+  var max=1;rows.forEach(function(r){var v=Number(r[key])||0;if(v>max)max=v});
+  return rows.map(function(r){
+    var v=Number(r[key])||0,hh=v?Math.max(2,Math.round(v/max*100)):0;
+    return '<div class="b" title="'+String(r.day).slice(0,10)+' — '+v+'"><'+tag+' style="height:'+hh+'%"></'+tag+'></div>';
+  }).join('');
+}
+function moCsv(rows){
+  return '\ufeff'+rows.map(function(r){return r.map(function(c){
+    c=(c===null||c===undefined)?'':String(c);
+    return /[",\n;]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;
+  }).join(',')}).join('\r\n');
+}
+function moDl(name,text){
+  var b=new Blob([text],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);if(a.parentNode)a.parentNode.removeChild(a)},1500);
+}
+function moPanels(){
+  if(!token)return;
+  rpc('mo_stats',{p_token:token,p_days:30}).then(function(d){
+    if(!d||d.ok===false||!d.daily)return;
+    $('#ch-visits').innerHTML=moChart(d.daily,'visits','i');
+    $('#ch-orders').innerHTML=moChart(d.daily,'orders','u');
+    var act=d.daily.filter(function(r){return (Number(r.visits)||0)||(Number(r.orders)||0)||(Number(r.sales)||0)});
+    $('#daily').innerHTML=act.length?act.slice().reverse().map(function(r){
+      return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>';
+    }).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في آخر ٣٠ يوم</td></tr>';
+    if(d.kpi&&d.kpi.visits_all!==undefined){
+      var v=$('#s-visits');if(v)v.textContent=fmt(d.kpi.visits_all);
+    }
+  }).catch(function(){});
+}
+function moThisMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function moLoadMonth(m){
+  var out=$('#mo-out');if(!out||!token)return;
+  out.innerHTML='<div class="card"><div class="empty">بنجهّز التقرير…</div></div>';
+  rpc('mo_month',{p_token:token,p_month:m}).then(function(d){
+    if(!d||d.ok===false||!d.totals){out.innerHTML='<div class="card"><div class="empty">مش قادر أجيب التقرير</div></div>';return}
+    window.__moMonth=d;
+    var t=d.totals,h='';
+    h+='<div class="kpis">';
+    h+='<div class="kpi"><div class="l">زيارات الشهر</div><div class="v">'+fmt(t.visits)+'</div><div class="s" dir="ltr" style="text-align:right">'+d.from+' → '+d.to+'</div></div>';
+    h+='<div class="kpi"><div class="l">طلبات الشهر</div><div class="v">'+fmt(t.orders)+'</div><div class="s">عملاء: '+fmt(t.customers)+'</div></div>';
+    h+='<div class="kpi"><div class="l">مبيعات الشهر</div><div class="v">'+moMoney(t.sales)+' ج.م</div><div class="s">متوسط الطلب: '+moMoney(t.avg_order)+' ج.م</div></div>';
+    h+='<div class="kpi"><div class="l">أحسن يوم</div><div class="v">'+moBest(d.daily)+'</div><div class="s">بالمبيعات</div></div>';
+    h+='</div>';
+    var act=(d.daily||[]).filter(function(r){return (Number(r.visits)||0)||(Number(r.orders)||0)||(Number(r.sales)||0)});
+    h+='<h2 class="h">يوم بيوم</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات</th></tr></thead><tbody>';
+    h+=act.length?act.map(function(r){return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في الشهر ده</td></tr>';
+    h+='</tbody></table></div>';
+    var ti=d.top_items||[];
+    if(ti.length){
+      h+='<h2 class="h">أكثر الأصناف</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>الصنف</th><th>الكمية</th><th>عدد الطلبات</th></tr></thead><tbody>';
+      ti.forEach(function(x){h+='<tr><td>'+x.name+'</td><td>'+fmt(x.qty)+'</td><td>'+fmt(x.orders)+'</td></tr>'});
+      h+='</tbody></table></div>';
+    }
+    var tc=d.top_customers||[];
+    if(tc.length){
+      h+='<h2 class="h">أكثر العملاء</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>العميل</th><th>الموبايل</th><th>طلبات</th><th>إجمالي</th></tr></thead><tbody>';
+      tc.forEach(function(c){h+='<tr><td>'+c.name+'</td><td dir="ltr">'+(c.phone||'')+'</td><td>'+fmt(c.orders)+'</td><td>'+moMoney(c.sales)+'</td></tr>'});
+      h+='</tbody></table></div>';
+    }
+    out.innerHTML=h;
+  }).catch(function(){out.innerHTML='<div class="card"><div class="empty">مش قادر أجيب التقرير</div></div>'});
+}
+function moBest(daily){
+  var best=null;(daily||[]).forEach(function(r){if(!best||(Number(r.sales)||0)>(Number(best.sales)||0))best=r});
+  if(!best||!Number(best.sales))return '—';
+  return moDayLbl(best.day);
+}
+function moExportMonth(){
+  var d=window.__moMonth;
+  if(!d){alert('اعرض التقرير الأول');return}
+  var rows=[['تقرير شهر',d.month],['من',d.from],['إلى',d.to],[],
+            ['زيارات',d.totals.visits],['طلبات',d.totals.orders],['مبيعات',d.totals.sales],['متوسط الطلب',d.totals.avg_order],['عملاء',d.totals.customers],[],
+            ['اليوم','زيارات','طلبات','مبيعات']];
+  (d.daily||[]).forEach(function(r){rows.push([String(r.day).slice(0,10),r.visits||0,r.orders||0,r.sales||0])});
+  rows.push([]);rows.push(['أكثر الأصناف','الكمية','عدد الطلبات']);
+  (d.top_items||[]).forEach(function(x){rows.push([x.name,x.qty||0,x.orders||0])});
+  rows.push([]);rows.push(['أكثر العملاء','الموبايل','طلبات','إجمالي']);
+  (d.top_customers||[]).forEach(function(c){rows.push([c.name,c.phone||'',c.orders||0,c.sales||0])});
+  moDl('moltina-report-'+d.month+'.csv',moCsv(rows));
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var mo=$('#mo');
+  if(mo){mo.value=moThisMonth();
+    $('#mo-go').onclick=function(){moLoadMonth(mo.value||moThisMonth())};
+    $('#mo-csv').onclick=moExportMonth;
+    moLoadMonth(mo.value);
+  }
+});
+
+async function boot(){
+  try{
+    const st=await rpc('mo_state',{});
+    if(st&&st.needs_setup){setupMode=true;paintLogin();showLogin('');return}
+  }catch(e){}
+  setupMode=false;paintLogin();
+  if(token)load();else showLogin();
+}
+function showLogin(msg){
+  if(timer){clearInterval(timer);timer=null}
+  $('#app').classList.add('hide');$('#login').classList.remove('hide');
+  $('#err').textContent=msg||'';
+}
+async function doLogin(ev){
+  if(ev)ev.preventDefault();
+  const u=$('#u').value.trim(),p=$('#p').value;
+  if(!u||!p){$('#err').textContent='اكتب اسم المستخدم والباسورد';return}
+  if(setupMode){
+    if(u.length<2){$('#err').textContent='اسم المستخدم قصير، ٢ حروف على الأقل';return}
+    if(p.length<8){$('#err').textContent='الباسورد لازم ٨ حروف أو أرقام على الأقل';return}
+    if(p!==$('#p2').value){$('#err').textContent='الباسورد وتأكيده مش زي بعض';return}
+  }
+  $('#go').disabled=true;$('#go').textContent=setupMode?'بيحفظ…':'بيدخل…';$('#err').textContent='';
+  try{
+    if(setupMode){
+      const st=await post({action:'setup',u:u,pw:p});
+      if(!st.ok){
+        if(st.error==='locked'){setupMode=false;paintLogin();$('#err').textContent='الباسورد اتعيّن قبل كده، ادخل بيه.';return}
+        $('#err').textContent=st.error==='weak'?'الباسورد لازم ٨ حروف أو أرقام على الأقل':'مش قادر يحفظ الباسورد، جرب تاني.';
+        return;
+      }
+      setupMode=false;paintLogin();
+      $('#err').textContent='';
+    }
+    const r=await post({action:'login',u:u,pw:p});
+    if(!r.ok){
+      $('#err').textContent=r.error==='locked'?'محاولات كتير غلط. استنى ١٠ دقايق وجرب تاني.':'اسم المستخدم أو الباسورد غلط';
+      return;
+    }
+    token=r.token;sessionStorage.setItem('mol-dash',token);
+    $('#p').value='';
+    await load();
+  }catch(e){
+    $('#err').textContent='مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.';
+  }finally{
+    $('#go').disabled=false;$('#go').textContent=setupMode?'حفظ ودخول':'دخول';
+  }
+}
+async function load(){
+  if(!token){showLogin();return}
+  $('#login').classList.add('hide');$('#app').classList.remove('hide');
+  $('#upd').textContent='بيحدّث…';
+  try{
+    const r=await post({action:'data',token:token,range:range});
+    if(!r.ok){
+      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-dash');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      throw new Error(r.error);
+    }
+    render(r);
+  }catch(e){
+    $('#upd').textContent='مش قادر يجيب البيانات — هنجرب تاني لوحده';
+  }
+  if(!timer)timer=setInterval(load,60000);
+}
+function render(d){
+  setTimeout(moPanels,0);
+  $('#s-count').textContent=fmt(d.count);
+  $('#s-all').textContent='من إجمالي '+fmt(d.allCount)+' طلب';
+  $('#s-cust').textContent=fmt(d.customers);
+  $('#s-val').textContent=fmt(d.value);
+  $('#s-avg').textContent=fmt(d.avg);
+  $('#upd').textContent=d.lastAt?('آخر طلب: '+when(d.lastAt)):'لسه مفيش طلبات';
+
+  const maxB=Math.max(1,...d.branches.map(b=>b.count));
+  $('#branches').innerHTML=d.branches.length?d.branches.map(b=>
+    '<div class="brow"><span class="n">'+esc(b.name)+'</span><span class="bar"><i style="width:'+Math.round(b.count/maxB*100)+'%"></i></span><span class="c">'+fmt(b.count)+' طلب</span><span class="v">'+fmt(b.value)+' ج.م</span></div>'
+  ).join(''):'<div class="empty">مفيش طلبات في الفترة دي</div>';
+
+  $('#top-count').innerHTML=d.topCount.length?d.topCount.map((c,i)=>
+    '<div class="brow"><span class="c" style="color:var(--muted);width:18px">'+(i+1)+'</span><span class="n">'+esc(c.name)+'<br><a class="tel" href="tel:'+esc(c.phone)+'">'+esc(c.phone||'—')+'</a></span><span class="c">'+fmt(c.count)+' طلب</span></div>'
+  ).join(''):'<div class="empty">مفيش بيانات</div>';
+
+  $('#top-value').innerHTML=d.topValue.length?d.topValue.map((c,i)=>
+    '<div class="brow"><span class="c" style="color:var(--muted);width:18px">'+(i+1)+'</span><span class="n">'+esc(c.name)+'<br><a class="tel" href="tel:'+esc(c.phone)+'">'+esc(c.phone||'—')+'</a></span><span class="c">'+fmt(c.value)+' ج.م</span></div>'
+  ).join(''):'<div class="empty">مفيش بيانات</div>';
+
+  $('#recent').innerHTML=d.recent.length?d.recent.map(o=>
+    '<tr><td>'+when(o.t)+'</td><td><b>'+esc(o.name)+'</b></td><td><a class="tel" href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a></td><td>'+esc(o.branch)+'</td><td><b>'+fmt(o.total)+'</b> ج.م</td></tr>'
+  ).join(''):'<tr><td colspan="5" class="empty">مفيش طلبات لسه</td></tr>';
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function download(name,text){
+  const blob=new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+async function doExport(what){
+  const b=$('#exp-'+what),old=b.textContent;
+  b.disabled=true;b.textContent='بنجهّز الملف…';
+  try{
+    const r=await post({action:'export',token:token,range:range,what:what});
+    if(!r.ok){if(r.error==='auth'){token='';sessionStorage.removeItem('mol-dash');showLogin('الجلسة خلصت، ادخل تاني.');return}throw new Error(r.error)}
+    if(!r.csv||!r.csv.trim()){$('#upd').textContent='مفيش بيانات في الفترة دي تحمّلها';return}
+    download(r.name||('moltina-'+what+'.csv'),r.csv);
+    $('#upd').textContent='الملف اتحمّل على جهازك';
+  }catch(e){
+    $('#upd').textContent='مش قادر أجهّز الملف، جرب تاني';
+  }finally{
+    b.disabled=false;b.textContent=old;
+  }
+}
+$('#exp-orders').onclick=()=>doExport('orders');
+$('#exp-customers').onclick=()=>doExport('customers');
+$('#lform').addEventListener('submit',doLogin);
+$('#out').onclick=async()=>{
+  try{await post({action:'data',token:token,logout:1})}catch(e){}
+  token='';sessionStorage.removeItem('mol-dash');showLogin('');
+};
+$('#chips').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-r]');if(!b)return;
+  range=b.dataset.r;
+  [...$('#chips').children].forEach(x=>x.classList.toggle('on',x===b));
+  load();
+});
+boot();
+loadVisits();
+setInterval(loadVisits,60000);
+</script>
+</body>
+</html>

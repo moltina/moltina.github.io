@@ -498,7 +498,10 @@ function when(t){
 }
 function rpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
-    .then(r=>r.json().then(j=>{
+    .then(r=>r.text().then(t=>{
+      if(!r.ok){var m=t;try{var j=JSON.parse(t);m=j.message||j.hint||j.error||t}catch(_){}throw new Error(m)}
+      if(!t)return null;
+      var j=JSON.parse(t);
       if(j&&typeof j==='object'&&!Array.isArray(j)&&(j.ok!==undefined||j.error))return j;
       if(j&&j.message)return {ok:false,error:j.message};
       return j;
@@ -887,7 +890,7 @@ async function mAct(el){
       delete MTH[id];
       MDATA.photos=MDATA.photos||{};MDATA.photos[id]=1;
       var e2=document.getElementById('ph-'+id);if(e2){e2.style.backgroundImage='';e2.textContent='…'}
-      await mThumbs();toastM('الصورة اتحفظت');return;
+      await mLoad(MBR);toastM('الصورة اتحفظت');return;
     }
     if(act==='photo-del'){
       if(!confirm('تشيل صورة الصنف ده؟ هتتشال من كل الفروع.'))return;

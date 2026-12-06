@@ -163,7 +163,7 @@ h2.h.quiet{color:var(--muted)}
   <header class="bar"><div class="in">
     <img src="https://moltina.github.io/icon-192.png" alt="">
     <div class="t"><b id="bname">الطلبات</b><span id="upd">—</span></div>
-    <button class="x" id="mute" title="صوت التنبيه"></button>
+    <button class="x" id="mute" title="صوت التنبيه" style="font-size:16px;padding:9px 12px"></button>
     <button class="x gold" id="todrv">الطيارين</button>
     <button class="x" id="out">خروج</button>
   </div></header>
@@ -401,7 +401,9 @@ function paintAlert(pend){
 }
 function paintMute(){
   const b=$('#mute');if(!b)return;
-  b.textContent=muted?'الصوت مكتوم':'الصوت شغال';
+  b.textContent=muted?'🔕':'🔔';
+  b.setAttribute('title',muted?'الصوت مكتوم — اضغط للتشغيل':'الصوت شغال — اضغط للكتم');
+  b.setAttribute('aria-label',muted?'الصوت مكتوم':'الصوت شغال');
   b.classList.toggle('gold',!muted);
 }
 $('#mute').onclick=function(){

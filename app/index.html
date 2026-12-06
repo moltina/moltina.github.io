@@ -274,6 +274,17 @@ function normPhone(v){
  return /^01[0125]\d{8}$/.test(s)?s:'';
 }
 // بيسجل الطلب في قاعدة بيانات مولتينا قبل فتح واتساب (مش بيوقف الطلب لو التسجيل فشل)
+function moVisit(){
+ try{
+  const d=new Date(),k='mo-v-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  if(sessionStorage.getItem(k))return;
+  sessionStorage.setItem(k,'1');
+  const base=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
+  if(!base)return;
+  fetch(base+'/rpc/mo_visit',{method:'POST',headers:{'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':'application/json'},body:'{}',keepalive:true,cache:'no-store'}).catch(function(){});
+ }catch(e){}
+}
+moVisit();
 function logOrder(ph){
  try{
   const api=(window.ORD&&window.ORD.api)||'';if(!api)return;

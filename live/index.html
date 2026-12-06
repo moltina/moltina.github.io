@@ -176,6 +176,7 @@ const $=s=>document.querySelector(s);
 let token=sessionStorage.getItem('mol-live')||'';
 let branch=localStorage.getItem('mol-live-branch')||'';
 let branches=[],drivers=[],orders=[],timer=null,busy=false,lastPending=-1,editId=null;
+let role=localStorage.getItem('mol-live-role')||'cashier';
 
 function rpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
@@ -229,12 +230,13 @@ $('#lform').addEventListener('submit',async function(ev){
   if(!u||!p){$('#err').textContent='اكتب اسم المستخدم والباسورد';return}
   $('#go').disabled=true;$('#go').textContent='بيدخل…';$('#err').textContent='';
   try{
-    const r=await rpc('mo_login',{p_user:u,p_pw:p});
+    const r=await rpc('mo_staff_login',{p_user:u,p_pw:p});
     if(!r||!r.ok){
       $('#err').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى ١٠ دقايق وجرب تاني.':'اسم المستخدم أو الباسورد غلط';
       return;
     }
     token=r.token;sessionStorage.setItem('mol-live',token);
+    role=r.role||'cashier';localStorage.setItem('mol-live-role',role);
     $('#p').value='';beep();
     await boot();
   }catch(e){
@@ -244,7 +246,7 @@ $('#lform').addEventListener('submit',async function(ev){
   }
 });
 $('#out').onclick=function(){
-  token='';sessionStorage.removeItem('mol-live');showLogin('');
+  token='';sessionStorage.removeItem('mol-live');localStorage.removeItem('mol-live-role');showLogin('');
 };
 
 /* ---------- boot ---------- */
@@ -255,12 +257,14 @@ async function boot(){
     const r=await rpc('mo_branch_list',{p_token:token});
     if(!r||!r.ok){token='';sessionStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     branches=r.branches||[];
+    role=r.role||role;localStorage.setItem('mol-live-role',role);
   }catch(e){
     if(e.status===400||e.status===401){token='';sessionStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     $('#upd').textContent='مش قادر أوصل للسيرفر';
     return;
   }
   if(!branches.length){$('#upd').textContent='مفيش فروع متسجلة';return}
+  if(role!=='owner'){branch=branches[0].key;localStorage.setItem('mol-live-branch',branch);}
   if(!branch||!branches.some(b=>b.key===branch))branch=branches[0].key;
   paintChips();
   await loadDrivers();
@@ -269,6 +273,7 @@ async function boot(){
 }
 function paintChips(){
   $('#bname').textContent='طلبات '+(branches.find(b=>b.key===branch)||{}).name;
+  if(role!=='owner'){$('#bchips').innerHTML='';$('#bchips').classList.add('hide');return}
   $('#bchips').innerHTML=branches.map(b=>
     '<button data-b="'+esc(b.key)+'" class="'+(b.key===branch?'on':'')+'">'+esc(b.name)+'</button>').join('');
 }

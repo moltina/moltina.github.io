@@ -298,9 +298,6 @@ function moPanels(){
     $('#daily').innerHTML=act.length?act.slice().reverse().map(function(r){
       return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>';
     }).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في آخر ٣٠ يوم</td></tr>';
-    if(d.kpi&&d.kpi.visits_all!==undefined){
-      var v=$('#s-visits');if(v)v.textContent=fmt(d.kpi.visits_all);
-    }
   }).catch(function(){});
 }
 function moThisMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}

@@ -10,6 +10,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="https://moltina.github.io/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="كاشير مولتينا">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="https://moltina.github.io/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -173,7 +178,7 @@ const SB='https://llpvfjpnrcyklgtdobwi.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
 const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
 const $=s=>document.querySelector(s);
-let token=sessionStorage.getItem('mol-live')||'';
+let token=localStorage.getItem('mol-live')||'';
 let branch=localStorage.getItem('mol-live-branch')||'';
 let branches=[],drivers=[],orders=[],timer=null,busy=false,lastPending=-1,editId=null;
 let role=localStorage.getItem('mol-live-role')||'cashier';
@@ -235,7 +240,7 @@ $('#lform').addEventListener('submit',async function(ev){
       $('#err').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى ١٠ دقايق وجرب تاني.':'اسم المستخدم أو الباسورد غلط';
       return;
     }
-    token=r.token;sessionStorage.setItem('mol-live',token);
+    token=r.token;localStorage.setItem('mol-live',token);
     role=r.role||'cashier';localStorage.setItem('mol-live-role',role);
     $('#p').value='';beep();
     await boot();
@@ -246,7 +251,7 @@ $('#lform').addEventListener('submit',async function(ev){
   }
 });
 $('#out').onclick=function(){
-  token='';sessionStorage.removeItem('mol-live');localStorage.removeItem('mol-live-role');showLogin('');
+  token='';localStorage.removeItem('mol-live');localStorage.removeItem('mol-live-role');showLogin('');
 };
 
 /* ---------- boot ---------- */
@@ -255,11 +260,11 @@ async function boot(){
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   try{
     const r=await rpc('mo_branch_list',{p_token:token});
-    if(!r||!r.ok){token='';sessionStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
+    if(!r||!r.ok){token='';localStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     branches=r.branches||[];
     role=r.role||role;localStorage.setItem('mol-live-role',role);
   }catch(e){
-    if(e.status===400||e.status===401){token='';sessionStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
+    if(e.status===400||e.status===401){token='';localStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     $('#upd').textContent='مش قادر أوصل للسيرفر';
     return;
   }
@@ -295,7 +300,7 @@ async function load(){
   try{
     const r=await rpc('mo_orders_live',{p_token:token,p_branch_key:branch});
     if(!r||!r.ok){
-      if(r&&r.error==='unauthorized'){token='';sessionStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      if(r&&r.error==='unauthorized'){token='';localStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
       $('#upd').textContent='مش قادر يجيب الطلبات';return;
     }
     orders=r.orders||[];
@@ -305,7 +310,7 @@ async function load(){
     render(r.delivered_today||0);
     $('#upd').textContent='آخر تحديث '+hm(new Date().toISOString());
   }catch(e){
-    if(e.status===400){token='';sessionStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
+    if(e.status===400){token='';localStorage.removeItem('mol-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     $('#upd').textContent='النت وقع — بنجرب تاني';
   }
 }
@@ -432,5 +437,6 @@ $('#dsave').onclick=async function(){
 /* ---------- start ---------- */
 boot();
 </script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(function(e){console.warn("sw",e)})}</script>
 </body>
 </html>

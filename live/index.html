@@ -122,6 +122,16 @@ h2.h.quiet{color:var(--muted)}
 .credit{text-align:center;font-size:11.5px;color:#9ab7b4;margin:22px 0 0}
 .credit a{color:var(--gold);text-decoration:none;font-weight:700}
 @media(max-width:520px){.f .row2{grid-template-columns:1fr}}
+.creds{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#f4faf9}
+.creds.hide{display:none}
+.creds .hd2{font-size:12.5px;font-weight:800;color:var(--teal);margin-bottom:8px}
+.creds .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.creds .kv:last-of-type{border:0}
+.creds .kv b{font-family:ui-monospace,monospace;direction:ltr;letter-spacing:.5px}
+.creds .cp{font-size:11.5px;font-weight:800;color:var(--teal);background:#e2f1ef;border:0;border-radius:8px;padding:5px 9px;font-family:inherit}
+.creds .wa{display:block;width:100%;margin-top:10px;background:#0b4a4f;color:#fff;border:0;border-radius:12px;padding:11px;font-family:inherit;font-weight:800;font-size:13.5px}
+.creds .box2{margin-top:8px;font-size:11.5px;line-height:1.8;background:#fff;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;white-space:pre-wrap;direction:rtl}
+.creds .hint{font-size:11.5px;color:#8a6a1e;background:#fff8e8;border:1px solid #f0dfae;border-radius:10px;padding:8px 10px;margin-top:8px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -163,12 +173,9 @@ h2.h.quiet{color:var(--muted)}
         <label>الاسم<input id="d-name" autocomplete="off"></label>
         <label>الموبايل<input id="d-phone" inputmode="tel" dir="ltr" autocomplete="off"></label>
       </div>
-      <div class="row2">
-        <label>اسم المستخدم<input id="d-user" dir="ltr" autocomplete="off"></label>
-        <label>الباسورد<input id="d-pw" dir="ltr" autocomplete="new-password"></label>
-      </div>
       <button id="dsave">حفظ الطيار</button>
       <p class="msg" id="dmsg"></p>
+      <div id="dcreds" class="creds hide"></div>
     </div>
   </div>
 </div>
@@ -397,7 +404,7 @@ function renderDrv(){
   $('#drvlist').innerHTML=drivers.length?drivers.map(d=>
     '<div class="d'+(d.active?'':' off')+'">'+
       '<div><div class="nm">'+esc(d.name)+'</div><div class="u">'+esc(d.username)+(d.phone?' · '+esc(d.phone):'')+(d.open?' · شغال على '+d.open:'')+'</div></div>'+
-      '<div class="r"><button data-d="'+(d.active?'off':'on')+'" data-id="'+d.id+'">'+(d.active?'إيقاف':'تشغيل')+'</button></div>'+
+      '<div class="r"><button data-rst="'+d.id+'" title="باسورد جديد">باسورد</button><button data-d="'+(d.active?'off':'on')+'" data-id="'+d.id+'">'+(d.active?'إيقاف':'تشغيل')+'</button></div>'+
     '</div>').join(''):'<div class="empty">مفيش طيارين على الفرع ده لسه</div>';
 }
 $('#drvlist').addEventListener('click',async function(ev){
@@ -410,30 +417,67 @@ $('#drvlist').addEventListener('click',async function(ev){
   }catch(e){}
   b.disabled=false;
 });
+function waDriver(name,phone,user,pw){
+  const txt='أهلاً '+name+'، دي بيانات الدخول لصفحة الطيارين بتاعة مولتينا:\nhttps://moltina.github.io/driver/\nاسم المستخدم: '+user+'\nالباسورد: '+pw;
+  const d=String(phone||'').replace(/[^0-9]/g,'');
+  let intl='';
+  if(/^01[0-9]{9}$/.test(d)) intl='20'+d.slice(1);
+  else if(/^20[0-9]{10}$/.test(d)) intl=d;
+  else if(/^[0-9]{10,15}$/.test(d)) intl=d;
+  return {txt:txt,url:intl?('https://wa.me/'+intl+'?text='+encodeURIComponent(txt)):''};
+}
+function showCreds(name,phone,user,pw){
+  const box=$('#dcreds'),w=waDriver(name,phone,user,pw);
+  box.className='creds';
+  box.innerHTML='<div class="hd2">بيانات دخول '+esc(name)+'</div>'+
+    '<div class="kv"><span>اسم المستخدم</span><span><b id="cu">'+esc(user)+'</b> <button class="cp" data-copy="cu">نسخ</button></span></div>'+
+    '<div class="kv"><span>الباسورد</span><span><b id="cpw">'+esc(pw)+'</b> <button class="cp" data-copy="cpw">نسخ</button></span></div>'+
+    (w.url?'<button class="wa" id="dwa">ابعت البيانات للطيار على واتساب</button>':'<div class="hint">رقم الطيار مش مظبوط، فمفيش واتساب. ابعتله الرسالة دي بنفسك:</div><div class="box2" id="dmsg2">'+esc(w.txt)+'</div><button class="cp" data-copy="dmsg2" style="margin-top:8px">نسخ الرسالة</button>');
+  if($('#dwa'))$('#dwa').onclick=function(){location.href=w.url};
+  box.querySelectorAll('[data-copy]').forEach(function(b){
+    b.onclick=function(){
+      const el=document.getElementById(b.getAttribute('data-copy'));
+      const t=el.innerText;
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t)}
+      b.textContent='اتنسخ';setTimeout(function(){b.textContent='نسخ'},1500);
+    };
+  });
+  box.scrollIntoView({block:'nearest'});
+}
 $('#dsave').onclick=async function(){
-  const name=$('#d-name').value.trim(),phone=$('#d-phone').value.trim(),
-        user=$('#d-user').value.trim(),pw=$('#d-pw').value;
+  const name=$('#d-name').value.trim(),phone=$('#d-phone').value.trim();
   const m=$('#dmsg');
   m.className='msg';m.textContent='';
+  $('#dcreds').className='creds hide';
   if(name.length<2){m.textContent='اكتب اسم الطيار';return}
-  if(user.length<3){m.textContent='اسم المستخدم ٣ حروف على الأقل';return}
-  if(pw.length<6){m.textContent='الباسورد ٦ حروف أو أرقام على الأقل';return}
   this.disabled=true;this.textContent='بيحفظ…';
   try{
-    const r=await rpc('mo_driver_save',{p_token:token,p_id:null,p_branch_key:branch,p_name:name,p_phone:phone,p_username:user,p_pw:pw});
+    const r=await rpc('mo_driver_create',{p_token:token,p_name:name,p_phone:phone,p_branch:branch});
     if(!r||!r.ok){
-      m.textContent=(r&&r.error==='username_taken')?'اسم المستخدم ده موجود على الفرع، اختار غيره':'مش قادر يحفظ، جرب تاني';
+      m.textContent=(r&&r.error==='branch_required')?'اختار الفرع الأول':'مش قادر يحفظ، جرب تاني';
       return;
     }
     m.className='msg ok';
-    m.textContent='الطيار اتضاف. قوله يدخل باسم '+user+' والباسورد اللي كتبته.';
-    $('#d-name').value='';$('#d-phone').value='';$('#d-user').value='';$('#d-pw').value='';
+    m.textContent='الطيار اتضاف وله حساب دخول خاص بيه.';
+    showCreds(name,phone,r.username,r.password);
+    $('#d-name').value='';$('#d-phone').value='';
     await loadDrivers();renderDrv();await load();
   }catch(e){
     m.textContent='مش قادر أوصل للسيرفر';
   }finally{this.disabled=false;this.textContent='حفظ الطيار'}
 };
-
+$('#drvlist').addEventListener('click',async function(ev){
+  const b=ev.target.closest('[data-rst]');if(!b)return;
+  if(!confirm('باسورد جديد للطيار ده؟ الجلسة القديمة هتتقفل.'))return;
+  b.disabled=true;
+  try{
+    const r=await rpc('mo_driver_reset',{p_token:token,p_id:Number(b.getAttribute('data-rst'))});
+    if(r&&r.ok){showCreds(r.name||'',r.phone||'',r.username,r.password);$('#drvformtitle').scrollIntoView({block:'nearest'})}
+    else{toastMsg('مش قادر أجيب باسورد جديد')}
+  }catch(e){toastMsg('مش قادر أوصل للسيرفر')}
+  b.disabled=false;
+});
+function toastMsg(t){const m=$('#dmsg');m.className='msg';m.textContent=t}
 /* ---------- start ---------- */
 boot();
 </script>

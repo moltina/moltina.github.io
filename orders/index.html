@@ -38,7 +38,7 @@ async function livePanels(){
   rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
   const live=rows.filter(o=>o.status!=='delivered'&&o.status!=='cancelled');
   lc.innerHTML=live.length?live.map(o=>{
-    const items=(o.items||[]).map(x=>x.qty+'× '+esc(x.name)).join(' · ');
+    const items=(o.items&&o.items.length)?o.items.map(x=>x.qty+'× '+esc(x.name)).join(' · '):esc(String(o.items_text||'').replace(/\n+/g,' · '));
     return '<div class="lrow">'+
       '<div class="lhead"><b>'+esc(o._b)+'</b><span class="st st-'+o.status+'">'+(STL[o.status]||o.status)+'</span>'+
       '<span class="num">'+fmt(o.total)+' ج.م</span></div>'+

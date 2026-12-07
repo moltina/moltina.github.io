@@ -538,7 +538,13 @@ function moVisit(){
 }
 moVisit();
 moBranchLive();
-let MOV_BUSY=false;
+let MOV_BUSY=false,MOML_AT=0;
+function moMenuLive(){
+ const now=Date.now();
+ if(now-MOML_AT<30000)return;
+ MOML_AT=now;
+ try{moLoad(BRANCH.key)}catch(e){}
+}
 function moOrderVerify(){
  const o=ordStore();
  if(!o||!o.order_id||MOV_BUSY)return;
@@ -558,8 +564,8 @@ function moOrderVerify(){
   }
  }).catch(function(){MOV_BUSY=false});
 }
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){moBranchLive();try{moCodeCard()}catch(e){}try{moOrderVerify()}catch(e){}}});
-addEventListener('pageshow',function(e){if(e&&e.persisted){moBranchLive();try{moOrderVerify()}catch(e){}}});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){moBranchLive();try{moCodeCard()}catch(e){}try{moOrderVerify()}catch(e){}try{moMenuLive()}catch(e){}}});
+addEventListener('pageshow',function(e){if(e&&e.persisted){moBranchLive();try{moOrderVerify()}catch(e){}try{moMenuLive()}catch(e){}}});
 addEventListener('focus',function(){moBranchLive()});
 function moBase(){return (window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'')}
 function moRpc(fn,args){
@@ -1169,4 +1175,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
-  </html>
+ </html>

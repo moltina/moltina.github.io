@@ -499,6 +499,12 @@ td b{font-weight:800}
 #vmenu .row2 input{background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13px;min-width:0}
 #vmenu .row2 input.pr{direction:ltr;text-align:center;font-weight:800}
 #vmenu .row2 .acts{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-start;padding:2px 0 6px}
+#vmenu .row2 .acts .sw{margin-inline-end:auto}
+#vmenu .sw{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:3px 11px 3px 4px;font-size:12px;font-weight:800;border:1.5px solid var(--line);background:#fff;color:#6b7a7a;font-family:inherit;cursor:pointer;line-height:1}
+#vmenu .sw i{width:15px;height:15px;border-radius:50%;background:#d3dcdc;display:block;transition:background .15s}
+#vmenu .sw.on{background:#fbf1d8;border-color:#dcbf7c;color:#7a5713}
+#vmenu .sw.on i{background:#b8892b}
+#vmenu .npw.soon{background:#fbf1d8;border-color:#e6cf9c;color:#7a5713}
 #vmenu .mini-b{background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:700}
 #vmenu .mini-b.danger{color:#a11;border-color:#e2b6b6}
 #vmenu .off{opacity:.45}
@@ -1267,13 +1273,16 @@ function mRender(){
 function mRow(it,sec){
   var has=!!(MDATA.photos&&MDATA.photos[it.id]);
   var noprice=!(Number(it.price)>0);
-  return '<div class="row2'+(it.hidden?' off':'')+'" data-item="'+mEsc(it.id)+'">'+
-    (noprice?'<div class="npw">من غير سعر — مش ظاهر في التطبيق</div>':'')+
+  var soon=!!it.soon;
+  var warn=soon?'<div class="npw soon">قريبًا — ظاهر في التطبيق من غير سعر</div>':(noprice?'<div class="npw">من غير سعر — مش ظاهر في التطبيق</div>':'');
+  return '<div class="row2'+(it.hidden?' off':'')+(soon?' soon':'')+'" data-item="'+mEsc(it.id)+'">'+
+    warn+
     '<button class="ph" data-mact="photo" data-item="'+mEsc(it.id)+'" id="ph-'+mEsc(it.id)+'">'+(has?'':'📷')+'</button>'+
     '<input class="nm" data-f="name" value="'+mEsc(it.name)+'">'+
     '<input class="pr" data-f="price" type="number" step="0.5" min="0" value="'+it.price+'">'+
     '<input class="nt" data-f="note" placeholder="ملاحظة (اختياري)" value="'+mEsc(it.note||'')+'">'+
     '<div class="acts">'+
+      '<button class="sw'+(soon?' on':'')+'" data-mact="item-soon" data-item="'+mEsc(it.id)+'" title="قريبًا: يظهر في التطبيق من غير سعر ومش بيتطلب"><i></i>قريبًا</button>'+
       '<button class="mini-b" data-mact="item-save" data-item="'+mEsc(it.id)+'">حفظ</button>'+
       '<button class="mini-b" data-mact="item-hide" data-item="'+mEsc(it.id)+'">'+(it.hidden?'إظهار':'إخفاء')+'</button>'+
       (has?'<button class="mini-b" data-mact="photo-del" data-item="'+mEsc(it.id)+'">شيل الصورة</button>':'')+
@@ -1319,9 +1328,17 @@ async function mAct(el){
       var price=Number(row.querySelector('input[data-f="price"]').value);
       var note=row.querySelector('input[data-f="note"]').value.trim();
       if(!name){toastM('اكتب اسم الصنف');return}
-      if(!(price>0)){toastM('السعر لازم أكبر من صفر — الصنف من غير سعر مش بيظهر في التطبيق');return}
+      if(!(price>0)&&!found.it.soon){toastM('السعر لازم أكبر من صفر — الصنف من غير سعر مش بيظهر في التطبيق');return}
       await rpc('mo_item_save',{p_token:token,p_id:id,p_section:found.s.id,p_name:name,p_price:price,p_note:note,p_sort:found.it.sort});
       toastM('اتحفظ');mLoad(MBR);return;
+    }
+    if(act==='item-soon'){
+      var fs=mFindItem(id);if(!fs)return;
+      var on=!fs.it.soon;
+      await rpc('mo_item_soon',{p_token:token,p_id:id,p_soon:on});
+      if(!on&&!(Number(fs.it.price)>0)){toastM('اتقفل — الصنف لسه من غير سعر فمش هيظهر في التطبيق')}
+      else{toastM(on?'اتعلّم قريبًا':'اتشال قريبًا')}
+      mLoad(MBR);return;
     }
     if(act==='item-hide'){
       var f=mFindItem(id);if(!f)return;

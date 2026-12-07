@@ -796,6 +796,7 @@ function pzImgFor(level){
  const v=pzItemFor(level);
  const done=function(u){return pzSquare(u||pzPlaceholder(level)).then(function(sq){PZ.imgs[level]=sq;return sq})};
  if(v&&/^(data:|https?:)/.test(v))return done(v);
+ if(v&&v.indexOf('pzi:')===0)return moRpc('mo_puzzle_image_get',{p_key:v.slice(4)}).then(function(r){return done(r&&r.ok?('data:'+(r.mime||'image/webp')+';base64,'+r.b64):'')}).catch(function(){return done('')});
  if(v&&window.PhotoKit)return PhotoKit.get(v).then(done).catch(function(){return done('')});
  return done('');
 }
@@ -966,4 +967,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
-</html>
+    </html>

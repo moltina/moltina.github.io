@@ -18,6 +18,51 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 /* ---------- live orders + drivers (owner) ---------- */
+function repToday(){
+ const d=new Date();
+ try{return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}catch(e){return d.toISOString().slice(0,10)}
+}
+async function repLoad(){
+ const out=$('#rep-out'), btn=$('#rep-go'), dayEl=$('#rep-day');
+ if(!out||!token)return;
+ if(!dayEl.value)dayEl.value=repToday();
+ btn.disabled=true;out.innerHTML='<div class="rnone">بيجيب التقرير…</div>';
+ try{
+  const r=await moRpc('mo_day_report',{p_token:token,p_day:dayEl.value});
+  if(!r||!r.ok){out.innerHTML='<div class="rnone">مش قادر أجيب التقرير</div>';return}
+  const o=r.orders||{},br=r.branches||[],ti=r.top_items||[],ra=r.ratings||{};
+  const box=function(v,l){return '<div class="rbox"><b>'+v+'</b><span>'+l+'</span></div>'};
+  let h='<div class="rgrid">'+
+    box(fmt(o.orders||0),'طلبات اليوم')+
+    box(fmt(o.delivered||0),'وصل')+
+    box(fmt(o.open||0),'لسه مفتوح')+
+    box(fmt(o.cancelled||0),'ملغي')+
+    box(fmt(o.total_value||0)+' ج.م','إجمالي القيمة')+
+    box(fmt(o.avg_order||0)+' ج.م','متوسط الطلب')+
+    box(fmt(r.visits||0),'زيارات التطبيق')+
+  '</div>';
+  h+='<h4>الطلبات على الفروع</h4>';
+  h+= br.length? '<table class="rt">'+br.map(function(b){
+    return '<tr><td>'+esc(b.name)+'</td><td class="n">'+fmt(b.orders)+' طلب · وصل '+fmt(b.delivered)+'</td><td class="v">'+fmt(b.value)+' ج.م</td></tr>';
+  }).join('')+'</table>' : '<div class="rnone">مفيش طلبات اليوم ده</div>';
+  h+='<h4>الأصناف الأكثر طلباً</h4>';
+  h+= ti.length? '<table class="rt">'+ti.map(function(t){
+    return '<tr><td>'+esc(t.name)+'</td><td class="n">'+fmt(t.qty)+'</td><td class="v">'+fmt(t.value)+' ج.م</td></tr>';
+  }).join('')+'</table>' : '<div class="rnone">مفيش أصناف مسجلة اليوم ده</div>';
+  h+='<h4>تقييم الطيارين</h4>';
+  const list=ra.list||[];
+  if(!list.length){h+='<div class="rnone">مفيش تقييمات اليوم ده</div>'}
+  else{
+    h+='<div class="rnone" style="margin-bottom:8px">المتوسط '+fmt(ra.avg||0)+' من ٥ · '+fmt(ra.count||0)+' تقييم</div>';
+    h+=list.map(function(x){
+      return '<div class="rrate"><span class="s">'+'★'.repeat(Math.max(0,Math.min(5,Math.round(Number(x.stars)||0))))+'</span> '+esc(x.driver)+
+        (x.note?'<div class="n">'+esc(x.note)+'</div>':'<div class="n">بدون ملاحظة</div>')+'</div>';
+    }).join('');
+  }
+  out.innerHTML=h;
+ }catch(e){out.innerHTML='<div class="rnone">مش قادر أجيب التقرير</div>'}
+ btn.disabled=false;
+}
 async function branchPanel(){
   const el=$('#branch-card'); if(!el||!token)return;
   let bs=[];
@@ -91,6 +136,8 @@ async function livePanels(){
   branchPanel();
   ratingsPanel();
   pzPanel();
+  if($('#rep-go'))$('#rep-go').onclick=repLoad;
+  if($('#rep-day')&&!$('#rep-day').value){$('#rep-day').value=repToday();repLoad()}
   dc.querySelectorAll('[data-add]').forEach(btn=>{
     btn.onclick=async()=>{
       const k=btn.getAttribute('data-add');
@@ -175,6 +222,8 @@ async function pzPanel(){
   el.querySelectorAll('[data-img]').forEach(function(b){b.onclick=function(){pzPickImg(b.getAttribute('data-img'))}});
   $('#pz-save').onclick=pzSaveSettings;
   $('#pz-apply').onclick=pzApplyCode;
+  if($('#rep-go'))$('#rep-go').onclick=repLoad;
+  if($('#rep-day')&&!$('#rep-day').value)$('#rep-day').value=repToday();
   pzRlog();
 }
 function pzThumbOf(v){
@@ -510,6 +559,15 @@ td b{font-weight:800}
 
     <h2 class="h">الطيارين</h2>
     <div class="card" id="drv-card"><div class="empty">—</div></div>
+
+    <h2 class="h">تقرير اليوم</h2>
+    <div class="card" id="rep-card">
+      <div class="repr">
+        <label>اختار اليوم<input type="date" id="rep-day"></label>
+        <button class="btnp" id="rep-go">اعرض التقرير</button>
+      </div>
+      <div id="rep-out" class="repout"><div class="empty">اختار يوم واضغط اعرض التقرير</div></div>
+    </div>
 
     <h2 class="h">تقييم الطيارين</h2>
     <div class="card" id="rate-card"><div class="empty">—</div></div>
@@ -1239,6 +1297,24 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 </script>
 
 <style>
+#rep-card .repr{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+#rep-card .repr label{font-size:12.5px;font-weight:700;color:var(--muted);display:block}
+#rep-card .repr input{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+#rep-card .repr button{background:var(--teal);color:#fff;border:0;border-radius:11px;padding:11px 18px;font-weight:800;font-size:13.5px;cursor:pointer}
+#rep-card .repout{margin-top:14px}
+#rep-card .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}
+#rep-card .rbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#rep-card .rbox b{display:block;font-size:19px;color:var(--teal);line-height:1.3}
+#rep-card .rbox span{font-size:11.5px;color:var(--muted);font-weight:700}
+#rep-card h4{font-size:13px;color:var(--ink);margin:16px 0 8px}
+#rep-card .rt{width:100%;border-collapse:collapse;font-size:13px}
+#rep-card .rt td{padding:7px 6px;border-bottom:1px dashed var(--line)}
+#rep-card .rt td.n{text-align:left;color:var(--muted)}
+#rep-card .rt td.v{font-weight:800;color:var(--teal)}
+#rep-card .rrate{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:7px;font-size:13px}
+#rep-card .rrate .s{color:var(--gold);font-weight:800}
+#rep-card .rrate .n{color:var(--muted);font-size:12px;margin-top:3px}
+#rep-card .rnone{font-size:12.5px;color:var(--muted)}
 #pz-card .pzgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 #pz-card .pzlvl{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
 #pz-card .pzlvlh{margin-bottom:8px}

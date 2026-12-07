@@ -245,6 +245,7 @@ main{position:relative;z-index:1}
 #pzredeem{padding:2px 16px 10px;text-align:center}
 #pzredeem button{background:#0b3b3d;color:#ffe9a8;border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:13.5px}
 #pzredeem .pzhint{font-size:12.5px;color:#4c6b6c;font-weight:700;line-height:1.7}
+#pzredeem .pzretry{margin-top:10px;border:0;border-radius:12px;padding:11px 22px;background:#0b3b3d;color:#ffe9a8;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
 #pzredeem .pzcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:25px;letter-spacing:6px;color:#0b3b3d;background:#ffe9a8;border-radius:12px;padding:12px 10px;margin:6px 0;display:inline-block}
 </style>
 </head>
@@ -386,6 +387,7 @@ setBranch(S.branch);S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:nu
 moMigrate();moLoad(S.branch);
 const IC_PLUS='+';
 function count(){return Object.values(S.cart).reduce((a,b)=>a+b,0)}
+function clearCart(){S.cart={};S.carts=S.carts||{};S.carts[BRANCH.key]={};save();upd();if(page==='cart')cart()}
 function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(LK(k)?LK(k).price*v:0),0)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
@@ -439,7 +441,7 @@ function moCodeCard(){
    moRpc('mo_redeem_create',{p_phone:S.phone}).then(function(c){
     CCBUSY=false;
     if(c&&c.ok){PZ.points=c.points||0;PZ.code=c.code||'';moCodePaint(c.code,c.value||val)}
-    else if(c&&c.reason==='off'){moCodePaint('','')}
+    else if(c&&c.reason==='off'){PZ.off=true;moCodePaint('','')}
     else moCodePaint('','');
    }).catch(function(){CCBUSY=false;moCodePaint('','')});
    return;
@@ -489,15 +491,21 @@ function moBrApply(list){
 function moBrRepaint(){
  try{
   var cur=(typeof page==='undefined')?'':page;
-  if(cur==='order')orderPage();
+  if(cur==='order'){const o=ordStore();if(o)paintOrder(o)}
   else if(cur==='branches')branches();
   if($('#hbl'))$('#hbl').textContent=BRANCH.name;
   var zs=$('#zsheet');
   if(zs&&zs.classList.contains('on'))openB();
  }catch(e){}
 }
+let MOBR_BUSY=false,MOBR_AT=0;
 function moBranchLive(){
  try{
+  if(MOBR_BUSY)return;
+  const now=Date.now();
+  if(now-MOBR_AT<4000)return;
+  MOBR_AT=now;MOBR_BUSY=true;
+  const done=function(){MOBR_BUSY=false};
   var base=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
   if(!base||!BRANCH)return;
   try{
@@ -513,7 +521,8 @@ function moBranchLive(){
        return {key:b.key,wa:b.wa,sub:b.sub,phones:b.phones,zones:b.zones,free_over:b.free_over};
      })))}catch(e){}
      if(moBrApply(list))moBrRepaint();
-   }).catch(function(){});
+     done();
+   }).catch(function(){done()});
  }catch(e){}
 }
 function moVisit(){
@@ -772,8 +781,10 @@ function cart(){
   if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
+  const txt=waText(num);
   if(res.ok===false)toast('مش قادر أسجل الطلب دلوقتي — الفرع هيتابع معاك على واتساب');
-  setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(waText(num))},res.ok?300:900);
+  if(res.ok)clearCart();
+  setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(txt)},res.ok?300:900);
  };
 }
 function branchCard(k){const b=BRANCHES[k],on=b.key===BRANCH.key;return `<div class="card bcard${on?' sel':''}" style="margin-bottom:10px"><div class="row"><div class="grow"><div class="val">${b.name}</div><div class="sub">${b.sub}</div></div>${on?'<span class="link">الفرع الحالي</span>':`<button class="chg" data-b="${b.key}">اختيار</button>`}</div><div class="phones"><a href="https://wa.me/${b.wa}" class="bwa"><span dir="ltr">${b.wa}</span><em>واتساب الطلبات</em></a>${b.phones.map(p=>`<a href="tel:${p.num}">${p.num}<em>${p.label}</em></a>`).join('')}</div></div>`}
@@ -819,12 +830,15 @@ function pzSquare(url){
  return new Promise(function(res){
   if(!url){res('');return}
   const im=new Image();
+  im.decoding='async';
+  setTimeout(function(){if(!im.complete)res(url)},12000);
   im.onload=function(){
    try{
     const sz=Math.min(im.width,im.height);
-    const cv=document.createElement('canvas');cv.width=900;cv.height=900;
+    const SZ=760;
+    const cv=document.createElement('canvas');cv.width=SZ;cv.height=SZ;
     const ctx=cv.getContext('2d');
-    ctx.drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,0,0,900,900);
+    ctx.drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,0,0,SZ,SZ);
     res(cv.toDataURL('image/jpeg',0.82));
    }catch(e){res(url)}
   };
@@ -901,14 +915,36 @@ function pzPlaceholder(level){
  c.fillStyle='#ffe9a8';c.beginPath();c.moveTo(450,392);c.lineTo(482,450);c.lineTo(450,508);c.lineTo(418,450);c.closePath();c.fill();
  return cv.toDataURL('image/jpeg',0.9);
 }
+function pzCacheGet(level){
+ try{const o=JSON.parse(localStorage.getItem('mol-pzimg')||'{}');return o&&o[level]?o[level]:''}catch(e){return ''}
+}
+function pzCacheSet(level,url){
+ try{const o=JSON.parse(localStorage.getItem('mol-pzimg')||'{}');o[level]=url;localStorage.setItem('mol-pzimg',JSON.stringify(o))}catch(e){}
+}
+function pzWithTimeout(pr,ms,fallback){
+ return Promise.race([pr,new Promise(function(res){setTimeout(function(){res(fallback)},ms)})]);
+}
+function pzFail(msg){
+ const b=$('#pzboard');if(!b)return;
+ b.style.width='';b.style.height='';
+ b.innerHTML='<div class="pzmsg">'+msg+'<br><button type="button" class="pzretry" id="pzretry2">جرب تاني</button></div>';
+ const r=$('#pzretry2');if(r)r.onclick=function(){pzOpen()};
+}
 function pzImgFor(level){
  if(PZ.imgs[level])return Promise.resolve(PZ.imgs[level]);
+ const cached=pzCacheGet(level);
+ if(cached){PZ.imgs[level]=cached;return Promise.resolve(cached)}
  const v=pzItemFor(level);
- const done=function(u){return pzSquare(u||pzPlaceholder(level)).then(function(sq){PZ.imgs[level]=sq;return sq})};
+ const done=function(u){return pzSquare(u||pzPlaceholder(level)).then(function(sq){PZ.imgs[level]=sq;pzCacheSet(level,sq);return sq})};
  if(v&&/^(data:|https?:)/.test(v))return done(v);
  if(v&&v.indexOf('pzi:')===0)return moRpc('mo_puzzle_image_get',{p_key:v.slice(4)}).then(function(r){return done(r&&r.ok?('data:'+(r.mime||'image/webp')+';base64,'+r.b64):'')}).catch(function(){return done('')});
  if(v&&window.PhotoKit)return PhotoKit.get(v).then(done).catch(function(){return done('')});
  return done('');
+}
+function pzRedeemErr(msg){
+ const el=$('#pzredeem');if(!el)return;
+ el.innerHTML='<div class="pzhint">'+msg+'</div>'+(PZ.off?'':'<button type="button" class="pzretry" id="pzretry">جرب تاني</button>');
+ const b=$('#pzretry');if(b)b.onclick=function(){pzRedeem()};
 }
 function pzRedeemUI(){
  const el=$('#pzredeem');if(!el)return;
@@ -917,6 +953,7 @@ function pzRedeemUI(){
   el.innerHTML='<div class="pzcode">'+PZ.code+'</div><div class="pzhint">ورّي الكود ده للكاشير في الفرع وخد خصم '+val+' ج.م — الكود بيشتغل مرة واحدة.</div>';
   return;
  }
+ if(PZ.off){pzRedeemErr('البازل مقفول دلوقتي');return}
  if(PZ.points>=need){pzRedeem();return}
  if(PZ.played&&PZ.solved){el.innerHTML='';return}
  el.innerHTML='<div class="pzhint">باقي '+(need-PZ.points)+' نقطة وتاخد كود خصم '+val+' ج.م</div>';
@@ -934,15 +971,18 @@ function pzCodeCheck(){
 }
 function pzRedeem(){
  const el=$('#pzredeem');if(!el)return;
+ if(PZ.off){pzRedeemErr('البازل مقفول دلوقتي');return}
  el.innerHTML='<div class="pzhint">بنعمل الكود…</div>';
  moRpc('mo_redeem_create',{p_phone:S.phone||''}).then(function(r){
   if(r&&r.ok){
-   PZ.points=r.points||0;PZ.code=r.code||'';
+   PZ.off=false;PZ.points=r.points||0;PZ.code=r.code||'';
    const bal=$('#pzbal');if(bal)bal.textContent='نقطك: '+PZ.points;
    pzRedeemUI();
+   try{moCodeCard()}catch(e){}
   }else if(r&&r.reason==='not_enough'){PZ.points=r.points||PZ.points;pzRedeemUI()}
-  else el.innerHTML='<div class="pzhint">مش قادر أعمل الكود دلوقتي، جرب تاني.</div>';
- }).catch(function(){el.innerHTML='<div class="pzhint">مش قادر أعمل الكود دلوقتي، جرب تاني.</div>'});
+  else if(r&&r.reason==='off'){PZ.off=true;pzRedeemErr('البازل مقفول دلوقتي')}
+  else pzRedeemErr('مش قادر أعمل الكود دلوقتي');
+ }).catch(function(){pzRedeemErr('مش قادر أعمل الكود دلوقتي')});
 }
 function pzLevels(){
  const st=PZ.settings||{};
@@ -961,16 +1001,34 @@ function pzSetLevel(n){
  pzLevels();pzRender();
 }
 function pzRender(){
- pzImgFor(PZ.level).then(function(sq){PZ.img=sq;const b=$('#pzboard');if(b)b.innerHTML='';pzBuild()});
+ pzImgFor(PZ.level).then(function(sq){
+  if(!sq){pzFail('مش قادر أحمّل صورة البازل');return}
+  PZ.img=sq;const b=$('#pzboard');if(b)b.innerHTML='';pzBuild();
+ }).catch(function(){pzFail('مش قادر أحمّل صورة البازل')});
+}
+function pzInstant(){
+ const st=PZ.settings||{};
+ if(!PZ.level)PZ.level=st.default_level||st.lvl_big||100;
+ const g=pzGrid(PZ.level);PZ.cols=g[0];PZ.rows=g[1];
+ if(!PZ.order||PZ.order.length!==PZ.cols*PZ.rows){
+  const loc=pzLoad();
+  PZ.order=(loc&&loc.level===PZ.level&&loc.order&&loc.order.length===PZ.cols*PZ.rows)?loc.order.slice():pzShuffle(PZ.level);
+ }
+ const cached=pzCacheGet(PZ.level);
+ if(cached){PZ.img=cached;pzBuild()}
+ else{const b=$('#pzboard');if(b){b.style.width='';b.style.height='';b.innerHTML='<div class="pzmsg">بنجهّز البازل…</div>'}}
+ pzLevels();
 }
 function pzOpen(){
  const el=$('#pz');if(!el)return;
  PZ.open=true;el.classList.add('on');
  document.documentElement.style.overflow='hidden';
  const bal=$('#pzbal');if(bal)bal.textContent='نقطك: '+(PZ.points||0);
- moRpc('mo_puzzle_state',{p_phone:S.phone||''}).then(function(r){
+ pzInstant();
+ pzWithTimeout(moRpc('mo_puzzle_state',{p_phone:S.phone||''}),9000,null).then(function(r){
   if(r&&r.ok){
    PZ.settings=r.settings;PZ.points=r.points||0;
+   PZ.off=(r.settings&&r.settings.active===false)?true:false;
    if(bal)bal.textContent='نقطك: '+PZ.points;
    const b=$('#pzboard');
    if(r.played_today&&r.today&&r.today.solved){
@@ -990,8 +1048,13 @@ function pzOpen(){
    PZ.solved=false;PZ.started=!!(r.played_today);
    pzLevels();pzCodeCheck();
    pzLoadImages().then(function(){pzRender()});
+  }else{
+   if(!pzCacheGet(PZ.level)&&!PZ.img)pzFail('مش قادر أحمّل البازل دلوقتي');
+   pzCodeCheck();
   }
- }).catch(function(){});
+ }).catch(function(){
+  if(!PZ.img)pzFail('مش قادر أحمّل البازل دلوقتي');
+ });
 }
 function pzClose(){PZ.open=false;const el=$('#pz');if(el)el.classList.remove('on');document.documentElement.style.overflow='';}
 function pzStart(){
@@ -1003,11 +1066,7 @@ function pzStart(){
 }
 function openPuzzle(){
  if(!S.phone){toast('اكتب رقمك في الطلب الأول');return}
- if(PZ.settings&&PZ.settings.default_level){pzOpen();return}
- moRpc('mo_puzzle_state',{p_phone:S.phone}).then(function(r){
-  if(r&&r.ok&&r.settings){PZ.settings=r.settings;PZ.points=r.points||0;pzOpen()}
-  else toast('مش قادر أفتح البازل دلوقتي');
- }).catch(function(){toast('مش قادر أفتح البازل دلوقتي')});
+ pzOpen();
 }
 function openPhoto(id){
  if(!PHOTOS[id]||!window.PhotoKit){toast('مفيش صورة للصنف ده');return}
@@ -1088,4 +1147,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
-</html>
+ </html>

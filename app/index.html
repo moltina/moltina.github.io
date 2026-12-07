@@ -248,7 +248,7 @@ const WSEC=['sharqi','nawaem','zeyout','b-sharqi','b-zeyout'];const WL={'0.25':'
 const MO_BASE=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
 const MO_ORIGIN=MO_BASE.replace(/\/rest\/v1$/,'');
 const MO_KEY=(window.ORD&&window.ORD.key)||'';
-let PHOTOS={},MOLIVE=false,FEAT=[];
+let PHOTOS={},PHOTO_URL={},MOLIVE=false,FEAT=[];
 try{document.head.insertAdjacentHTML('beforeend','<style>.item .ph{width:96px;height:96px;border-radius:12px;object-fit:cover;background:#e8f4f2;flex:0 0 96px;border:1px solid var(--line);cursor:zoom-in}.item.wt .top .ph{width:72px;height:72px;flex:0 0 72px}.line .ph{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:0 0 72px;background:#e8f4f2;border:1px solid var(--line)}</style>')}catch(e){}
 function moRpc(fn,body){
  return fetch(MO_BASE+'/rpc/'+fn,{method:'POST',headers:{'apikey':MO_KEY,'Authorization':'Bearer '+MO_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{}),cache:'no-store'})
@@ -304,13 +304,13 @@ function moPhotos(){
   PhotoKit.thumb(id).then(function(u){
    if(!u)return;
    Array.prototype.forEach.call(document.querySelectorAll('img[data-ph="'+id+'"]'),function(im){im.src=u});
-   PHOTOS[id]={done:1};
+   PHOTOS[id]={done:1};PHOTO_URL[id]=u;
   }).catch(function(){});
  });
 }
 function moPhotoCell(it){
  if(!it||!PHOTOS[it.id])return '';
- return '<img class="ph" data-ph="'+it.id+'" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">';
+ return '<img class="ph" data-ph="'+it.id+'" alt="" src="'+(PHOTO_URL[it.id]||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7')+'">';
 }
 function moLoad(key){
  const k=key||BRANCH.key;

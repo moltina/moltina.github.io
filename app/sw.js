@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='e4fadaf241';
+const BUILD='352fb2af56';
 const CACHE='molapp-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest'];
 self.addEventListener('install',e=>{

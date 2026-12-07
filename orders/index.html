@@ -1374,6 +1374,19 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 <style>
 .dcred{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px;padding-inline-start:2px}
 .dcred input{flex:1;min-width:120px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:12.5px;background:#fff;color:var(--ink)}
+@media (max-width:600px){
+ #branch-card .brow{display:block;padding:14px 0}
+ #branch-card .bt{font-size:15px;margin-bottom:10px}
+ #branch-card .brow>.bf{display:block;width:100%;min-width:0;margin:0 0 10px}
+ #branch-card .brow>.bf input{width:100%}
+ #branch-card .brow>.bs{margin:2px 0 4px}
+ #branch-card .brow>.bs button{flex:1 1 auto;min-width:130px}
+ #branch-card .bacc{margin-top:12px}
+ #branch-card .bacc .bf{display:block;width:100%;min-width:0;margin:0 0 10px}
+ #branch-card .bacc .bf input{width:100%}
+ #branch-card .bacc .bs button{flex:1 1 auto;min-width:130px}
+ #branch-card .bok{display:block;margin-top:6px}
+}
 #branch-card .bacc{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
 #branch-card .bacc-t{font-size:12.5px;font-weight:800;color:var(--teal);margin-bottom:8px}
 #branch-card .bacc .bf{display:inline-block;vertical-align:top;margin-inline-end:10px;min-width:200px}

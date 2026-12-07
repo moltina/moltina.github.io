@@ -172,8 +172,9 @@ async function livePanels(){
     try{const r=await moRpc('mo_driver_list',{p_token:token,p_branch_key:b.key});ds=(r&&r.drivers)||[]}catch(e){}
     dhtml+='<div class="dbranch"><div class="dbt">'+esc(b.name||b.key)+'</div>'+
       (ds.length?ds.map(d=>'<div class="drow"><div><b>'+esc(d.name)+'</b><span>'+esc(d.username)+(d.phone?' · '+esc(d.phone):'')+(d.active?'':' · موقوف')+'</span></div>'+
-        '<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button></div>').join(''):'<div class="empty2">مفيش طيارين</div>')+
-      '<div class="dadd"><input data-nm="'+b.key+'" placeholder="اسم الطيار"><input data-ph="'+b.key+'" placeholder="الموبايل" dir="ltr"><button data-add="'+b.key+'">إضافة</button></div>'+
+        '<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button></div>'+
+        '<div class="dcred"><input data-du="'+d.id+'" value="'+esc(d.username||'')+'" dir="ltr" placeholder="اسم المستخدم"><input data-dp="'+d.id+'" value="" dir="ltr" type="text" placeholder="باسورد جديد (6+)"><button class="mini-b" data-dset="'+d.id+'">حفظ الحساب</button></div>').join(''):'<div class="empty2">مفيش طيارين</div>')+
+      '<div class="dadd"><input data-nm="'+b.key+'" placeholder="اسم الطيار"><input data-ph="'+b.key+'" placeholder="الموبايل" dir="ltr"><input data-un="'+b.key+'" placeholder="اسم المستخدم (اختياري)" dir="ltr"><input data-pw="'+b.key+'" placeholder="الباسورد (اختياري)" dir="ltr"><button data-add="'+b.key+'">إضافة</button></div>'+
       '<div class="dout" id="dout-'+b.key+'"></div></div>';
   }
   dc.innerHTML=dhtml;
@@ -187,14 +188,44 @@ async function livePanels(){
       const k=btn.getAttribute('data-add');
       const nm=dc.querySelector('[data-nm="'+k+'"]').value.trim();
       const ph=dc.querySelector('[data-ph="'+k+'"]').value.trim();
+      const un=dc.querySelector('[data-un="'+k+'"]').value.trim();
+      const pw=dc.querySelector('[data-pw="'+k+'"]').value;
       const out=$('#dout-'+k);
       btn.disabled=true;
       try{
-        const r=await moRpc('mo_driver_create',{p_token:token,p_name:nm,p_phone:ph,p_branch:k});
+        const r=await moRpc('mo_driver_add',{p_token:token,p_name:nm,p_phone:ph,p_branch:k,p_username:un,p_password:pw});
         if(r&&r.ok){
           out.innerHTML='<div class="cred">اسم المستخدم <b>'+esc(r.username)+'</b> · الباسورد <b>'+esc(r.password)+'</b> <a target="_blank" rel="noopener" href="'+waDrv(nm,ph,r.username,r.password)+'">واتساب</a></div>';
           await livePanels();
-        } else out.textContent='مش قادر أضيف، جرب تاني';
+        } else {
+          const e2=(r&&r.error)||'';
+          out.textContent = e2==='username_taken' ? 'اسم المستخدم ده موجود لطيار تاني — اختار اسم مختلف'
+            : e2==='bad_password' ? 'الباسورد لازم 6 حروف أو أرقام على الأقل'
+            : e2==='bad_username' ? 'اسم المستخدم 3 حروف على الأقل وبحروف إنجليزي/أرقام'
+            : e2==='bad_name' ? 'اكتب اسم الطيار'
+            : 'مش قادر أضيف، جرب تاني';
+        }
+      }catch(e){out.textContent='مش قادر أوصل للسيرفر'}
+      btn.disabled=false;
+    };
+  });
+  dc.querySelectorAll('[data-dset]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const id=Number(btn.getAttribute('data-dset'));
+      const u=dc.querySelector('[data-du="'+id+'"]').value.trim();
+      const pw=dc.querySelector('[data-dp="'+id+'"]').value;
+      const out=btn.closest('.dbranch').querySelector('.dout');
+      btn.disabled=true;out.innerHTML='';
+      try{
+        const r=await moRpc('mo_driver_creds',{p_token:token,p_id:id,p_username:u,p_password:pw});
+        if(r&&r.ok){out.innerHTML='<div class="cred">اتحفظ — اسم المستخدم <b>'+esc(r.username)+'</b> بالباسورد اللي كتبته.</div>';const f=dc.querySelector('[data-dp="'+id+'"]');if(f)f.value=''}
+        else{
+          const e2=(r&&r.error)||'';
+          out.textContent = e2==='username_taken' ? 'اسم المستخدم ده موجود لطيار تاني — اختار اسم مختلف'
+            : e2==='bad_password' ? 'الباسورد لازم 6 حروف أو أرقام على الأقل'
+            : e2==='bad_username' ? 'اسم المستخدم 3 حروف على الأقل وبحروف إنجليزي/أرقام'
+            : 'مش قادر أحفظ';
+        }
       }catch(e){out.textContent='مش قادر أوصل للسيرفر'}
       btn.disabled=false;
     };
@@ -1341,6 +1372,8 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 </script>
 
 <style>
+.dcred{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px;padding-inline-start:2px}
+.dcred input{flex:1;min-width:120px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:12.5px;background:#fff;color:var(--ink)}
 #branch-card .bacc{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
 #branch-card .bacc-t{font-size:12.5px;font-weight:800;color:var(--teal);margin-bottom:8px}
 #branch-card .bacc .bf{display:inline-block;vertical-align:top;margin-inline-end:10px;min-width:200px}

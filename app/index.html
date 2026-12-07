@@ -294,6 +294,7 @@ const MO_BASE=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
 const MO_ORIGIN=MO_BASE.replace(/\/rest\/v1$/,'');
 const MO_KEY=(window.ORD&&window.ORD.key)||'';
 let PHOTOS={},PHOTO_URL={},MOLIVE=false,FEAT=[];
+try{document.head.insertAdjacentHTML('beforeend','<style>.item .pr:empty{display:none}.item.soon{opacity:1}.item.soon .nm{color:#4a5a5a}.item .sbadge{flex:0 0 auto;align-self:flex-start;margin-top:1px;display:inline-flex;align-items:center;gap:4px;background:linear-gradient(145deg,#f9e3a6,#e7c265);border:1px solid #c1901c;color:#6a4a06;font-size:11.5px;font-weight:800;line-height:1;padding:5px 10px;border-radius:999px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset;letter-spacing:.2px;white-space:nowrap}.item .sbadge:before{content:"";width:5px;height:5px;border-radius:50%;background:#a97c14}.feat .fc.soon .fp{margin-top:7px}.feat .fc.soon .sbadge{background:rgba(255,255,255,.72);border-color:#a97c14;color:#5b3d05}</style>')}catch(e){}
 try{document.head.insertAdjacentHTML('beforeend','<style>.item .ph{width:96px;height:96px;border-radius:12px;object-fit:cover;background:#e8f4f2;flex:0 0 96px;border:1px solid var(--line);cursor:zoom-in}.item.wt .top .ph{width:72px;height:72px;flex:0 0 72px}.line .ph{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:0 0 72px;background:#e8f4f2;border:1px solid var(--line)}</style>')}catch(e){}
 function moRpc(fn,body){
  return fetch(MO_BASE+'/rpc/'+fn,{method:'POST',headers:{'apikey':MO_KEY,'Authorization':'Bearer '+MO_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{}),cache:'no-store'})
@@ -315,7 +316,7 @@ function moApply(d){
  const secs=[];
  d.sections.forEach(function(sec){
   const rows=sec.rows||[];if(!rows.length)return;
-  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
+  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
  });
  if(!secs.length)return false;
  SECTIONS=secs;
@@ -325,8 +326,9 @@ function moApply(d){
   if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
  }
  ITEMS={};
- SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title,wt:s.wt}})});
- FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,sec:'جديد في مولتينا',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
+ SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],sec:s.title,wt:s.wt}})});
+ FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,soon:!!f.soon,sec:'جديد في مولتينا',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
+ Object.keys(S.cart||{}).forEach(function(k){var ci=LK(k);if(ci&&ci.soon){delete S.cart[k]}});
  PHOTOS=d.photos||{};MOLIVE=true;
  if(!SECTIONS.some(function(s){return s.id===cur}))cur=SECTIONS[0].id;
  if(S.zone!==null&&S.zone>=ZONES.length)S.zone=null;
@@ -386,20 +388,22 @@ let PZ={open:false,level:0,cols:0,rows:0,order:[],img:'',imgs:{},settings:null,p
 setBranch(S.branch);S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;
 moMigrate();moLoad(S.branch);
 const IC_PLUS='+';
-function count(){return Object.values(S.cart).reduce((a,b)=>a+b,0)}
+function count(){return Object.keys(S.cart).reduce(function(a,k){var it=LK(k);return a+((it&&it.soon)?0:S.cart[k])},0)}
 function clearCart(){S.cart={};S.carts=S.carts||{};S.carts[BRANCH.key]={};save();upd();if(page==='cart')cart()}
-function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(LK(k)?LK(k).price*v:0),0)}
+function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>{var it=LK(k);return a+((it&&!it.soon)?it.price*v:0)},0)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
-function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
+function setQty(id,d){const ci=LK(id);if(ci&&ci.soon){toast('الصنف ده قريبًا — مش متاح للطلب لسه');return}const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
 function itemHTML(it){
  if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt" data-img="${it.id}"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
- const n=S.cart[it.id]||0;return `<div class="item" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
+ const n=S.cart[it.id]||0;
+ if(it.soon)return `<div class="item soon" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr"></span><span class="sbadge">قريبًا</span></div>`;
+ return `<div class="item" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
 function feeNow(){return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
 function featHTML(){
  const f=FEAT.filter(function(x){return PHOTOS[x.id]});if(!f.length)return '';
- return '<div class="feat"><div class="stk">NEW</div><div class="fl">جديد في مولتينا</div>'+f.map(function(x){return '<div class="fc" data-img="'+x.id+'">'+moPhotoCell(x)+'<div class="fb"><div class="fn"><span class="nm2">'+x.name+'</span></div><div class="fp">'+x.price+'<small>ج.م</small></div></div><span class="fa" data-d="1" data-id="'+x.id+'" aria-label="إضافة">+</span></div>'}).join('')+'</div>';
+ return '<div class="feat"><div class="stk">NEW</div><div class="fl">جديد في مولتينا</div>'+f.map(function(x){return '<div class="fc'+(x.soon?' soon':'')+'" data-img="'+x.id+'">'+moPhotoCell(x)+'<div class="fb"><div class="fn"><span class="nm2">'+x.name+'</span></div>'+(x.soon?'<div class="fp"><span class="sbadge">قريبًا</span></div>':'<div class="fp">'+x.price+'<small>ج.م</small></div>')+'</div>'+(x.soon?'':'<span class="fa" data-d="1" data-id="'+x.id+'" aria-label="إضافة">+</span>')+'</div>'}).join('')+'</div>';
 }
 function home(){
  const ao=ordStore();
@@ -577,7 +581,7 @@ function moRpc(fn,args){
 function ordStore(){try{return JSON.parse(localStorage.getItem('mol-order')||'null')}catch(e){return null}}
 function ordSave(o){try{if(o)localStorage.setItem('mol-order',JSON.stringify(o));else localStorage.removeItem('mol-order')}catch(e){}}
 function ordNum(o){return '#'+String(o.order_id).slice(-5)}
-function cartItems(){return Object.keys(S.cart).filter(function(k){return LK(k)}).map(function(k){var it=LK(k),n=S.cart[k];return {name:it.label||it.name,qty:n,price:it.price}})}
+function cartItems(){return Object.keys(S.cart).filter(function(k){var it=LK(k);return it&&!it.soon}).map(function(k){var it=LK(k),n=S.cart[k];return {name:it.label||it.name,qty:n,price:it.price}})}
 function cartLines(){return cartItems().map(function(x){return x.qty+' × '+x.name+' = '+fmt(x.price*x.qty)+' ج.م'}).join('\n')}
 function cartSig(){var ids=Object.keys(S.cart).filter(function(k){return LK(k)}).sort();return BRANCH.key+'|'+ids.map(function(k){return k+'x'+S.cart[k]}).join(',')+'|'+Math.round((sub()+(feeNow()||0))*100)}
 function cartTotal(){return Math.round((sub()+(feeNow()||0))*100)/100}
@@ -1175,4 +1179,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
- </html>
+                                     </html>

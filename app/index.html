@@ -737,7 +737,7 @@ function cart(){
   setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(waText(num))},res.ok?300:900);
  };
 }
-function branchCard(k){const b=BRANCHES[k],on=b.key===BRANCH.key;return `<div class="card bcard${on?' sel':''}" style="margin-bottom:10px"><div class="row"><div class="grow"><div class="val">${b.name}</div><div class="sub">${b.sub}</div></div>${on?'<span class="link">الفرع الحالي</span>':`<button class="chg" data-b="${b.key}">اختيار</button>`}</div><div class="phones">${b.phones.map(p=>`<a href="tel:${p.num}">${p.num}<em>${p.label}</em></a>`).join('')}</div></div>`}
+function branchCard(k){const b=BRANCHES[k],on=b.key===BRANCH.key;return `<div class="card bcard${on?' sel':''}" style="margin-bottom:10px"><div class="row"><div class="grow"><div class="val">${b.name}</div><div class="sub">${b.sub}</div></div>${on?'<span class="link">الفرع الحالي</span>':`<button class="chg" data-b="${b.key}">اختيار</button>`}</div><div class="phones"><a href="https://wa.me/${b.wa}" class="bwa"><span dir="ltr">${b.wa}</span><em>واتساب الطلبات</em></a>${b.phones.map(p=>`<a href="tel:${p.num}">${p.num}<em>${p.label}</em></a>`).join('')}</div></div>`}
 function branches(){$('#p-branches').innerHTML=ORDER.map(branchCard).join('')}
 function openB(){$('#zt').textContent='اختار الفرع';$('#zs').textContent='';$('#zlist').innerHTML=ORDER.map(k=>{const b=BRANCHES[k];return `<button class="zrow${b.key===BRANCH.key?' on':''}" data-b="${b.key}"><span>${b.name}<br><small style="font-weight:600;color:var(--muted);font-size:12px">${b.sub}</small></span></button>`}).join('');$('#zsheet').classList.add('on')}
 function openZ(){
@@ -1049,4 +1049,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
- </html>
+</html>

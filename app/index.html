@@ -343,14 +343,14 @@ function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>a+(LK(k)?LK(k).pr
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
 function itemHTML(it){
- if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
- const n=S.cart[it.id]||0;return `<div class="item">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
+ if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt" data-img="${it.id}"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
+ const n=S.cart[it.id]||0;return `<div class="item" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
 function feeNow(){return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
 function featHTML(){
  const f=FEAT.filter(function(x){return PHOTOS[x.id]});if(!f.length)return '';
- return '<div class="feat"><div class="stk">NEW</div><div class="fl">جديد في مولتينا</div>'+f.map(function(x){return '<div class="fc" data-d="1" data-id="'+x.id+'">'+moPhotoCell(x)+'<div class="fb"><div class="fn"><span class="nm2">'+x.name+'</span></div><div class="fp">'+x.price+'<small>ج.م</small></div></div><span class="fa" aria-label="إضافة">+</span></div>'}).join('')+'</div>';
+ return '<div class="feat"><div class="stk">NEW</div><div class="fl">جديد في مولتينا</div>'+f.map(function(x){return '<div class="fc" data-img="'+x.id+'">'+moPhotoCell(x)+'<div class="fb"><div class="fn"><span class="nm2">'+x.name+'</span></div><div class="fp">'+x.price+'<small>ج.م</small></div></div><span class="fa" data-d="1" data-id="'+x.id+'" aria-label="إضافة">+</span></div>'}).join('')+'</div>';
 }
 function home(){
  const ao=ordStore();
@@ -626,9 +626,21 @@ function upd(){
  scrollTo(0,y);
  try{moPhotos()}catch(e){}
 }
+function openPhoto(id){
+ if(!PHOTOS[id]||!window.PhotoKit){toast('مفيش صورة للصنف ده');return}
+ const el=document.querySelector('[data-img="'+id+'"]');
+ const box=el?el.closest('.sec,.feat'):null;
+ let ids=box?[].slice.call(box.querySelectorAll('[data-img]')).map(function(x){return x.getAttribute('data-img')}):[id];
+ ids=ids.filter(function(v,i,a){return v&&PHOTOS[v]&&a.indexOf(v)===i});
+ let at=ids.indexOf(id);if(at<0){ids=[id];at=0}
+ PhotoKit.viewer(ids,at);
+}
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-d],[data-go],[data-sec],[data-chip],[data-z],[data-p],[data-b]');if(!t)return;
+ if(e.target.closest('.step')&&!e.target.closest('[data-d]'))return;
+ if(e.target.closest('img[data-ph]')&&e.target.closest('.sec'))return;
+ const t=e.target.closest('[data-d],[data-img],[data-go],[data-sec],[data-chip],[data-z],[data-p],[data-b]');if(!t)return;
  if(t.dataset.d){setQty(t.dataset.id,+t.dataset.d);if(t.dataset.d==='1'&&!S.cart[t.dataset.id]===false&&S.cart[t.dataset.id]===1)toast('اتضاف للسلة')}
+ else if(t.dataset.img){openPhoto(t.dataset.img)}
  else if(t.dataset.go){go(t.dataset.go)}
  else if(t.dataset.sec){cur=t.dataset.sec;q='';go('sections')}
  else if(t.dataset.chip){cur=t.dataset.chip;q='';upd()}

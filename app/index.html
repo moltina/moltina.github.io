@@ -403,7 +403,8 @@ function featHTML(){
 }
 function home(){
  const ao=ordStore();
- const ostrip=ao?`<button class="ostrip" data-go="order"><div><b>طلبك ${ordNum(ao)}</b><span>${(OST[ao.status]||OST.pending)[0]}</span></div><em>تابع</em></button>`:'';
+ const aolive=ao&&ao.status!=='delivered'&&ao.status!=='cancelled';
+ const ostrip=aolive?`<button class="ostrip" data-go="order"><div><b>طلبك ${ordNum(ao)}</b><span>${(OST[ao.status]||OST.pending)[0]}</span></div><em>تابع</em></button>`:'';
  $('#p-home').innerHTML=ostrip+featHTML()+`
  <div class="card row"><div class="grow"><div class="lbl">الفرع الحالي</div><div class="val">${BRANCH.name}</div><div class="sub">${BRANCH.sub}</div></div><button class="chg" id="chg">تغيير</button></div>
  <div id="codecard" class="hide"></div>
@@ -537,8 +538,28 @@ function moVisit(){
 }
 moVisit();
 moBranchLive();
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){moBranchLive();try{moCodeCard()}catch(e){}}});
-addEventListener('pageshow',function(e){if(e&&e.persisted)moBranchLive()});
+let MOV_BUSY=false;
+function moOrderVerify(){
+ const o=ordStore();
+ if(!o||!o.order_id||MOV_BUSY)return;
+ MOV_BUSY=true;
+ moRpc('mo_order_status',{p_order:o.order_id,p_token:o.token}).then(function(r){
+  MOV_BUSY=false;
+  if(r&&r.ok&&r.status){
+   const u=Object.assign({},o,{status:r.status});
+   if(r.items)u.items=r.items;
+   if(r.total!==undefined&&r.total!==null)u.total=r.total;
+   if(r.driver_name)u.driver=r.driver_name;
+   ordSave(u);
+   if(page==='home')home();else if(page==='order')orderPage();
+  }else if(r&&r.error==='notfound'){
+   ordSave(null);
+   if(page==='home')home();else if(page==='order')orderPage();
+  }
+ }).catch(function(){MOV_BUSY=false});
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){moBranchLive();try{moCodeCard()}catch(e){}try{moOrderVerify()}catch(e){}}});
+addEventListener('pageshow',function(e){if(e&&e.persisted){moBranchLive();try{moOrderVerify()}catch(e){}}});
 addEventListener('focus',function(){moBranchLive()});
 function moBase(){return (window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'')}
 function moRpc(fn,args){
@@ -807,6 +828,7 @@ function openV(){
  $('#vbody').innerHTML='<div class="none">بيحمّل…</div>';
  const s=document.createElement('script');s.src=OB?'printed-obour.js':'printed-branches.js';s.onload=renderV;s.onerror=()=>{$('#vbody').innerHTML='<div class="none">مقدرناش نحمّل صور المنيو. جرّب تاني.</div>'};document.head.appendChild(s);
 }
+setTimeout(function(){try{moOrderVerify()}catch(e){}},1200);
 function go(p){page=p;if(p!=='sections'&&p!=='home'){}document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='p-'+p));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));upd();scrollTo(0,0)}
 function upd(){
  const c=count();$('#badge').textContent=c?c:'';$('#hbl').textContent=BRANCH.name;
@@ -1147,4 +1169,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
- </html>
+  </html>

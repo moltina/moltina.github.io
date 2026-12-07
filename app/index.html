@@ -374,7 +374,7 @@ function setBranch(key){
 let page='home',cur='',q='';
 let RATE={stars:0,note:'',rated:false,checked:false,sending:false};
 let PZIMGS=false;
-let PZ={open:false,level:0,cols:0,rows:0,order:[],img:'',imgs:{},settings:null,points:0,played:false,solved:false,started:false,sel:-1,saveT:null};
+let PZ={open:false,level:0,cols:0,rows:0,order:[],img:'',imgs:{},settings:null,points:0,played:false,solved:false,started:false,sel:-1,saveT:null,code:''};
 setBranch(S.branch);S.zone=(S.zone===0||S.zone>0)&&S.zone<ZONES.length?S.zone:null;
 moMigrate();moLoad(S.branch);
 const IC_PLUS='+';
@@ -798,7 +798,7 @@ function pzSolved(){
    const bal=$('#pzbal');if(bal)bal.textContent='نقطك: '+PZ.points;
    const b2=$('#pzbal2');
    if(b2)b2.textContent='رصيدك: '+PZ.points+' نقطة · '+(r.points_needed||2000)+' نقطة = '+(r.discount_value||200)+' ج.م خصم';
-   pzRedeemUI();
+   pzCodeCheck();
   }
  }).catch(function(){});
 }
@@ -836,22 +836,33 @@ function pzImgFor(level){
 function pzRedeemUI(){
  const el=$('#pzredeem');if(!el)return;
  const st=PZ.settings||{};const need=st.points_needed||2000;const val=st.discount_value||200;
- if(PZ.played&&PZ.solved){el.innerHTML='';return}
- if(PZ.points>=need){
-  el.innerHTML='<button id="pzredb">حوّل '+PZ.points+' نقطة لكود خصم '+val+' ج.م</button>';
-  const b=$('#pzredb');if(b)b.onclick=pzRedeem;
- }else{
-  el.innerHTML='<div class="pzhint">باقي '+(need-PZ.points)+' نقطة وتاخد كود خصم '+val+' ج.م</div>';
+ if(PZ.code){
+  el.innerHTML='<div class="pzcode">'+PZ.code+'</div><div class="pzhint">ورّي الكود ده للكاشير في الفرع وخد خصم '+val+' ج.م — الكود بيشتغل مرة واحدة.</div>';
+  return;
  }
+ if(PZ.points>=need){pzRedeem();return}
+ if(PZ.played&&PZ.solved){el.innerHTML='';return}
+ el.innerHTML='<div class="pzhint">باقي '+(need-PZ.points)+' نقطة وتاخد كود خصم '+val+' ج.م</div>';
+}
+function pzCodeCheck(){
+ if(!S.phone){pzRedeemUI();return}
+ moRpc('mo_redeem_mine',{p_phone:S.phone}).then(function(r){
+  if(r&&r.ok){
+   if(r.points!==undefined&&r.points!==null)PZ.points=r.points;
+   const bal=$('#pzbal');if(bal)bal.textContent='نقطك: '+PZ.points;
+   PZ.code=r.code||'';
+   pzRedeemUI();
+  }else pzRedeemUI();
+ }).catch(function(){pzRedeemUI()});
 }
 function pzRedeem(){
  const el=$('#pzredeem');if(!el)return;
  el.innerHTML='<div class="pzhint">بنعمل الكود…</div>';
  moRpc('mo_redeem_create',{p_phone:S.phone||''}).then(function(r){
   if(r&&r.ok){
-   PZ.points=r.points||0;
+   PZ.points=r.points||0;PZ.code=r.code||'';
    const bal=$('#pzbal');if(bal)bal.textContent='نقطك: '+PZ.points;
-   el.innerHTML='<div class="pzcode">'+r.code+'</div><div class="pzhint">ورّي الكود ده للكاشير في الفرع — خصم '+r.value+' ج.م، والكود بيستخدم مرة واحدة.</div>';
+   pzRedeemUI();
   }else if(r&&r.reason==='not_enough'){PZ.points=r.points||PZ.points;pzRedeemUI()}
   else el.innerHTML='<div class="pzhint">مش قادر أعمل الكود دلوقتي، جرب تاني.</div>';
  }).catch(function(){el.innerHTML='<div class="pzhint">مش قادر أعمل الكود دلوقتي، جرب تاني.</div>'});
@@ -890,7 +901,7 @@ function pzOpen(){
     if(b)b.innerHTML='<div class="pzmsg">لعبت بازل النهاردة وربحت '+r.today.points+' نقطة.<br>تعال بكرة تلعب تاني واجمع نقط أكتر.<br><br>رصيدك: '+PZ.points+' نقطة · '+r.settings.points_needed+' نقطة = '+r.settings.discount_value+' ج.م خصم</div>';
     const lv=$('#pzlv');if(lv)lv.innerHTML='';
     const s2=$('#pzstat');if(s2)s2.textContent='';
-    pzRedeemUI();
+    pzCodeCheck();
     return;
    }
    const def=PZ.settings.default_level||PZ.settings.lvl_big||100;
@@ -900,7 +911,7 @@ function pzOpen(){
    else if(loc&&loc.level===def&&loc.order&&loc.order.length===def){PZ.order=loc.order.slice()}
    else PZ.order=pzShuffle(def);
    PZ.solved=false;PZ.started=!!(r.played_today);
-   pzLevels();pzRedeemUI();
+   pzLevels();pzCodeCheck();
    pzLoadImages().then(function(){pzRender()});
   }
  }).catch(function(){});
@@ -1000,4 +1011,4 @@ go('home');
 </script>
 <!--VISITS-END-->
 </body>
- </html>
+        </html>

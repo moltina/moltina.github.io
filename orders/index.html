@@ -90,6 +90,7 @@ async function livePanels(){
   dc.innerHTML=dhtml;
   branchPanel();
   ratingsPanel();
+  pzPanel();
   dc.querySelectorAll('[data-add]').forEach(btn=>{
     btn.onclick=async()=>{
       const k=btn.getAttribute('data-add');
@@ -144,6 +145,106 @@ function waDrv(name,phone,user,pw){
   return intl?('https://wa.me/'+intl+'?text='+encodeURIComponent(txt)):'#';
 }
 
+
+/* ---------- puzzle settings + cashier codes ---------- */
+let PZSET=null;
+function pzNum(id,label,val,hint){
+  return '<label class="pzf"><span>'+label+'</span><input id="'+id+'" type="number" inputmode="numeric" value="'+val+'">'+(hint?'<i>'+hint+'</i>':'')+'</label>';
+}
+function pzImgRow(key,title,imgKey){
+  return '<div class="pzlvl"><div class="pzlvlh"><b>'+title+'</b></div>'+
+    '<div class="pzrow">'+pzNum('pz-'+key+'-n','عدد القطع',PZSET['lvl_'+key])+pzNum('pz-'+key+'-p','نقط الحل',PZSET['pts_'+key])+'</div>'+
+    '<div class="pzimg"><div class="pzthumb" id="pz-th-'+key+'"></div><div class="pzgrow"><div class="pzname" id="pz-nm-'+key+'">'+(PZSET[imgKey]?esc(PZSET[imgKey]):'مفيش صورة — بيظهر مكان فاضي')+'</div><button class="pzb" data-img="'+key+'">اختار صورة</button></div></div></div>';
+}
+async function pzPanel(){
+  const el=$('#pz-card'); if(!el||!token)return;
+  let st=null;
+  try{st=await moRpc('mo_puzzle_settings_get',{p_token:token})}catch(e){}
+  if(!st||st.lvl_small==null){el.innerHTML='<div class="empty">مش قادر أقرا إعدادات البازل</div>';return}
+  PZSET=st;
+  el.innerHTML='<div class="pzgrid">'+
+    pzImgRow('small','المستوى السهل','img_small')+
+    pzImgRow('mid','المستوى الوسط','img_mid')+
+    pzImgRow('big','المستوى الصعب','img_big')+
+    '</div>'+
+    '<div class="pzrow pzrow3">'+pzNum('pz-need','النقط اللازمة للخصم',st.points_needed)+pzNum('pz-disc','قيمة الخصم (ج.م)',st.discount_value)+pzNum('pz-def','المستوى اللي يفتح أول',st.default_level,'12 أو 50 أو 100')+'</div>'+
+    '<label class="pzchk"><input type="checkbox" id="pz-act" '+(st.active?'checked':'')+'> البازل شغال للعملاء</label>'+
+    '<div class="pzsave"><button class="btnp" id="pz-save">احفظ الإعدادات</button><span id="pz-msg"></span></div>'+
+    '<div class="pzcode"><b>كود الخصم للكاشير</b><div class="pzcrow"><input id="pz-code" placeholder="الكود اللي العميل وراه" maxlength="12" dir="ltr"><button class="btnp" id="pz-apply">استخدم الكود</button></div><div class="pzcmsg" id="pz-codemsg"></div></div>';
+  ['small','mid','big'].forEach(function(k){
+    const item=PZSET['img_'+k];
+    if(!item)return;
+    PhotoKit.thumb(item).then(function(u){const e=$('#pz-th-'+k);if(e&&u){e.style.backgroundImage='url('+u+')';e.textContent=''}}).catch(function(){});
+  });
+  el.querySelectorAll('[data-img]').forEach(function(b){b.onclick=function(){pzPickImg(b.getAttribute('data-img'))}});
+  $('#pz-save').onclick=pzSaveSettings;
+  $('#pz-apply').onclick=pzApplyCode;
+}
+async function pzPickImg(key){
+  const ov=document.createElement('div');ov.className='pzov';
+  ov.innerHTML='<div class="pzovin"><div class="pzovh"><b>اختار صورة المستوى</b><button id="pzovx">×</button></div><div class="pzovg" id="pzovg"><div class="empty">بنحمّل الصور…</div></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#pzovx').onclick=function(){ov.remove()};
+  let ids=[];try{ids=await PhotoKit.ids()}catch(e){}
+  const g=ov.querySelector('#pzovg');
+  if(!ids.length){g.innerHTML='<div class="empty">مفيش صور مرفوعة على المنيو</div>';return}
+  g.innerHTML=ids.map(function(i){return '<button class="pzpick" data-id="'+esc(i)+'"><span class="pzpth" data-th="'+esc(i)+'"></span><i>'+esc(i)+'</i></button>'}).join('');
+  ids.forEach(function(i){
+    PhotoKit.thumb(i).then(function(u){const e=g.querySelector('[data-th="'+i+'"]');if(e&&u)e.style.backgroundImage='url('+u+')'}).catch(function(){});
+  });
+  g.querySelectorAll('.pzpick').forEach(function(b){
+    b.onclick=function(){
+      const id=b.getAttribute('data-id');
+      PZSET['img_'+key]=id;
+      const nm=$('#pz-nm-'+key);if(nm)nm.textContent=id;
+      const th=$('#pz-th-'+key);
+      PhotoKit.thumb(id).then(function(u){if(th&&u){th.style.backgroundImage='url('+u+')';th.textContent=''}}).catch(function(){});
+      ov.remove();
+      const m=$('#pz-msg');if(m)m.textContent='الصورة اتغيرت — اضغط «احفظ الإعدادات»';
+    };
+  });
+}
+async function pzSaveSettings(){
+  const b=$('#pz-save'),m=$('#pz-msg');
+  const val=function(id){const e=$('#'+id);return e?e.value.trim():''};
+  const body={
+    lvl_small:Number(val('pz-small-n')),pts_small:Number(val('pz-small-p')),
+    lvl_mid:Number(val('pz-mid-n')),pts_mid:Number(val('pz-mid-p')),
+    lvl_big:Number(val('pz-big-n')),pts_big:Number(val('pz-big-p')),
+    points_needed:Number(val('pz-need')),discount_value:Number(val('pz-disc')),
+    default_level:Number(val('pz-def')),active:!!($('#pz-act')&&$('#pz-act').checked),
+    img_small:PZSET.img_small||'',img_mid:PZSET.img_mid||'',img_big:PZSET.img_big||''
+  };
+  if(!body.lvl_small||!body.lvl_mid||!body.lvl_big||!body.points_needed||!body.discount_value){m.textContent='فيه خانة فاضية';return}
+  if([body.lvl_small,body.lvl_mid,body.lvl_big].indexOf(body.default_level)<0){m.textContent='المستوى اللي يفتح أول لازم يكون واحد من التلاتة';return}
+  b.disabled=true;m.textContent='بنحفظ…';
+  try{
+    const r=await moRpc('mo_puzzle_settings_save',{p_token:token,p:body});
+    if(r&&r.lvl_small!=null){PZSET=r;m.textContent='اتحفظ';pzPanel()}
+    else m.textContent='مش قادر أحفظ';
+  }catch(e){m.textContent='مش قادر أحفظ'}
+  b.disabled=false;
+}
+async function pzApplyCode(){
+  const b=$('#pz-apply'),out=$('#pz-codemsg'),inp=$('#pz-code');
+  const code=(inp&&inp.value||'').trim().toUpperCase();
+  if(!code){out.textContent='اكتب الكود الأول';return}
+  b.disabled=true;out.textContent='بنتأكد من الكود…';
+  try{
+    const r=await moRpc('mo_redeem_apply',{p_token:token,p_code:code});
+    if(r&&r.ok){
+      out.className='pzcmsg ok';
+      out.innerHTML='الكود صح — خصم <b>'+fmt(r.value)+' ج.م</b> للعميل <b>'+esc(r.phone)+'</b>. الكود اتقفل ومش هيتستخدم تاني.';
+      if(inp)inp.value='';
+    }else if(r&&r.reason==='used'){
+      out.className='pzcmsg bad';
+      out.innerHTML='الكود ده استُخدم قبل كده'+(r.phone?' — بتاع العميل '+esc(r.phone):'')+'.';
+    }else if(r&&r.reason==='not_found'){
+      out.className='pzcmsg bad';out.textContent='مفيش كود بالشكل ده. راجع الحروف مع العميل.';
+    }else{out.className='pzcmsg bad';out.textContent='مش قادر أتحقق من الكود دلوقتي'}
+  }catch(e){out.className='pzcmsg bad';out.textContent='مش قادر أتحقق من الكود دلوقتي'}
+  b.disabled=false;
+}
 </script>
 <style>
 :root{--ink:#0b3d41;--teal:#0b4a4f;--teal2:#14777a;--mint:#c3e6e1;--gold:#b8934a;--cream:#d8efec;--card:#f3fbfa;--muted:#4d7a7c;--line:#b5dad6;--r:18px;--dark:#04262a;--gold2:#f4dd9b}
@@ -381,6 +482,9 @@ td b{font-weight:800}
 
     <h2 class="h">تقييم الطيارين</h2>
     <div class="card" id="rate-card"><div class="empty">—</div></div>
+
+    <h2 class="h">بازل النقط</h2>
+    <div class="card" id="pz-card"><div class="empty">—</div></div>
 
     <h2 class="h">بيانات الفروع</h2>
     <div class="card" id="branch-card"><div class="empty">—</div></div>
@@ -1102,5 +1206,43 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 });
 
 </script>
+
+<style>
+#pz-card .pzgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+#pz-card .pzlvl{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+#pz-card .pzlvlh{margin-bottom:8px}
+#pz-card .pzlvlh b{color:var(--ink);font-size:14px}
+#pz-card .pzrow{display:flex;gap:8px;flex-wrap:wrap}
+#pz-card .pzrow3{margin-top:12px}
+#pz-card .pzf{display:flex;flex-direction:column;gap:3px;flex:1;min-width:96px}
+#pz-card .pzf span{font-size:11.5px;color:var(--muted);font-weight:700}
+#pz-card .pzf i{font-size:10.5px;color:var(--muted);font-style:normal}
+#pz-card .pzf input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);background:#fff}
+#pz-card .pzimg{display:flex;gap:10px;align-items:center;margin-top:10px}
+#pz-card .pzthumb{width:54px;height:54px;border-radius:10px;background:#eaf5f4 center/cover no-repeat;border:1px solid var(--line);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px;text-align:center}
+#pz-card .pzgrow{flex:1;min-width:0}
+#pz-card .pzname{font-size:11.5px;color:var(--muted);word-break:break-all;margin-bottom:4px}
+#pz-card .pzb{border:1px solid var(--line);background:#f3fbfa;color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700}
+#pz-card .pzchk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--ink);font-weight:700}
+#pz-card .pzsave{display:flex;align-items:center;gap:10px;margin-top:12px}
+#pz-card .pzsave span{font-size:12.5px;color:var(--muted)}
+#pz-card .btnp{background:var(--teal);color:var(--gold2);border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;font-size:13.5px}
+#pz-card .pzcode{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#pz-card .pzcode b{color:var(--ink);font-size:14px}
+#pz-card .pzcrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#pz-card .pzcrow input{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:15px;letter-spacing:3px;text-transform:uppercase;background:#fff;color:var(--ink)}
+#pz-card .pzcmsg{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+#pz-card .pzcmsg.ok{color:#0b6b3a}
+#pz-card .pzcmsg.bad{color:#a33}
+.pzov{position:fixed;inset:0;z-index:9998;background:rgba(4,38,42,.55);display:flex;align-items:flex-end;justify-content:center}
+.pzovin{background:var(--card);width:100%;max-width:640px;max-height:80vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.pzovh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pzovh b{color:var(--ink)}
+.pzovh button{border:0;background:transparent;font-size:22px;line-height:1;color:var(--muted)}
+.pzovg{overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.pzpick{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;align-items:center}
+.pzpick .pzpth{width:100%;aspect-ratio:1/1;border-radius:8px;background:#eaf5f4 center/cover no-repeat;display:block}
+.pzpick i{font-size:9.5px;color:var(--muted);font-style:normal;word-break:break-all;text-align:center}
+</style>
 </body>
 </html>

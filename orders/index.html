@@ -65,15 +65,59 @@ async function repLoad(){
 }
 async function branchPanel(){
   const el=$('#branch-card'); if(!el||!token)return;
-  let bs=[];
+  let bs=[],staff=[];
   try{const r=await moRpc('mo_branches_public');bs=(r&&r.branches)||[]}catch(e){}
+  try{const r2=await moRpc('mo_staff_list',{p_token:token});staff=(r2&&r2.rows)||[]}catch(e){}
+  const stOf=function(k){const x=staff.filter(function(z){return z.branch_key===k})[0];return x||{}};
   if(!bs.length){el.innerHTML='<div class="empty">—</div>';return}
   el.innerHTML=bs.map(b=>'<div class="brow" data-k="'+esc(b.key)+'">'+
     '<div class="bt">'+esc(b.name)+'</div>'+
     '<label class="bf">الموبايل (واتساب الطلبات)<input dir="ltr" data-wa="'+esc(b.key)+'" value="'+esc(b.wa||'')+'" placeholder="2010xxxxxxxx"></label>'+
     '<label class="bf">العنوان<input data-ad="'+esc(b.key)+'" value="'+esc(b.sub||'')+'"></label>'+
     '<div class="bs"><button data-save="'+esc(b.key)+'">حفظ</button><span class="bok" id="bok-'+esc(b.key)+'"></span></div>'+
+    '<div class="bacc"><div class="bacc-t">حساب الكاشير (دخول شاشة الطلبات)</div>'+
+      '<label class="bf">اسم المستخدم<input dir="ltr" data-su="'+esc(b.key)+'" value="'+esc(stOf(b.key).username||'')+'" placeholder="obour"></label>'+
+      '<label class="bf">الباسورد<input dir="ltr" type="text" data-sp="'+esc(b.key)+'" value="" placeholder="اكتب باسورد جديد" autocomplete="new-password"></label>'+
+      '<div class="bs"><button data-sacct="'+esc(b.key)+'">حفظ الحساب</button><button class="mini-b" data-sreset="'+esc(b.key)+'">باسورد جديد</button><span class="bok" id="bok2-'+esc(b.key)+'"></span></div>'+
+      '<div class="bacc-out" id="sout-'+esc(b.key)+'"></div>'+
+    '</div>'+
   '</div>').join('');
+  el.querySelectorAll('[data-sacct]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const k=btn.getAttribute('data-sacct');
+      const u=el.querySelector('[data-su="'+k+'"]').value.trim();
+      const pw=el.querySelector('[data-sp="'+k+'"]').value;
+      const ok=$('#bok2-'+k), out=$('#sout-'+k);
+      btn.disabled=true;ok.textContent='';if(out)out.innerHTML='';
+      try{
+        const r=await moRpc('mo_staff_set',{p_token:token,p_branch_key:k,p_username:u,p_password:pw});
+        if(r&&r.ok){ok.style.color='#1f6b3a';ok.textContent='اتحفظ ✓';if(out)out.innerHTML='<div class="cred">الكاشير بيدخل باسم <b>'+esc(r.username)+'</b> بالباسورد اللي كتبته.</div>';const sp=el.querySelector('[data-sp="'+k+'"]');if(sp)sp.value=''}
+        else{
+          ok.style.color='#a12b2b';
+          const e2=(r&&r.error)||'';
+          ok.textContent = e2==='username_taken' ? 'الاسم ده مستخدم في فرع تاني — اختار اسم مختلف'
+            : e2==='bad_password' ? 'الباسورد لازم 6 حروف أو أرقام على الأقل'
+            : e2==='bad_username' ? 'اسم المستخدم 3 حروف على الأقل وبحروف إنجليزي/أرقام'
+            : 'مش قادر أحفظ';
+        }
+      }catch(e){ok.style.color='#a12b2b';ok.textContent='مش قادر أوصل للسيرفر'}
+      btn.disabled=false;
+    };
+  });
+  el.querySelectorAll('[data-sreset]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const k=btn.getAttribute('data-sreset');
+      const out=$('#sout-'+k), ok=$('#bok2-'+k);
+      if(!confirm('تعمل باسورد جديد للكاشير بتاع الفرع ده؟ الباسورد القديم مش هينفع بعدها.'))return;
+      btn.disabled=true;if(ok)ok.textContent='';if(out)out.innerHTML='';
+      try{
+        const r=await moRpc('mo_staff_reset',{p_token:token,p_branch_key:k});
+        if(r&&r.ok){if(ok){ok.style.color='#1f6b3a';ok.textContent='اتعمل ✓'};if(out)out.innerHTML='<div class="cred">باسورد جديد — اسم المستخدم <b>'+esc(r.username)+'</b> · الباسورد <b>'+esc(r.password)+'</b></div>'}
+        else if(out){out.innerHTML='<div class="cred">مفيش حساب كاشير للفرع ده لسه — احفظ اسم وباسورد الأول.</div>'}
+      }catch(e){if(out)out.innerHTML='<div class="cred">مش قادر أوصل للسيرفر</div>'}
+      btn.disabled=false;
+    };
+  });
   el.querySelectorAll('[data-save]').forEach(btn=>{
     btn.onclick=async()=>{
       const k=btn.getAttribute('data-save');
@@ -1297,6 +1341,13 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 </script>
 
 <style>
+#branch-card .bacc{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+#branch-card .bacc-t{font-size:12.5px;font-weight:800;color:var(--teal);margin-bottom:8px}
+#branch-card .bacc .bf{display:inline-block;vertical-align:top;margin-inline-end:10px;min-width:200px}
+#branch-card .bacc .bs{margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#branch-card .bacc .mini-b{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:7px 11px;font-weight:700;font-size:12px}
+#branch-card .bacc-out{margin-top:8px}
+#branch-card .bacc-out .cred{background:#f2faf8;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
 #rep-card .repr{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 #rep-card .repr label{font-size:12.5px;font-weight:700;color:var(--muted);display:block}
 #rep-card .repr input{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}

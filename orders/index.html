@@ -171,34 +171,50 @@ async function pzPanel(){
     '<label class="pzchk"><input type="checkbox" id="pz-act" '+(st.active?'checked':'')+'> البازل شغال للعملاء</label>'+
     '<div class="pzsave"><button class="btnp" id="pz-save">احفظ الإعدادات</button><span id="pz-msg"></span></div>'+
     '<div class="pzcode"><b>كود الخصم للكاشير</b><div class="pzcrow"><input id="pz-code" placeholder="الكود اللي العميل وراه" maxlength="12" dir="ltr"><button class="btnp" id="pz-apply">استخدم الكود</button></div><div class="pzcmsg" id="pz-codemsg"></div></div>';
-  ['small','mid','big'].forEach(function(k){
-    const item=PZSET['img_'+k];
-    if(!item)return;
-    PhotoKit.thumb(item).then(function(u){const e=$('#pz-th-'+k);if(e&&u){e.style.backgroundImage='url('+u+')';e.textContent=''}}).catch(function(){});
-  });
+  ['small','mid','big'].forEach(function(k){pzShowThumb(k)});
   el.querySelectorAll('[data-img]').forEach(function(b){b.onclick=function(){pzPickImg(b.getAttribute('data-img'))}});
   $('#pz-save').onclick=pzSaveSettings;
   $('#pz-apply').onclick=pzApplyCode;
+}
+function pzThumbOf(v){
+  if(!v)return Promise.resolve('');
+  if(v.indexOf('pzi:')===0)return moRpc('mo_puzzle_image_get',{p_key:v.slice(4)}).then(function(r){return (r&&r.ok)?('data:'+(r.mime||'image/webp')+';base64,'+r.b64):''}).catch(function(){return ''});
+  return PhotoKit.thumb(v).catch(function(){return ''});
+}
+function pzShowThumb(k){
+  const v=PZSET['img_'+k], e=$('#pz-th-'+k); if(!e)return;
+  if(!v){e.style.backgroundImage='';e.textContent='';return}
+  pzThumbOf(v).then(function(u){if(u){e.style.backgroundImage='url('+u+')';e.textContent=''}else{e.style.backgroundImage='';e.textContent='؟'}});
 }
 async function pzPickImg(key){
   const ov=document.createElement('div');ov.className='pzov';
   ov.innerHTML='<div class="pzovin"><div class="pzovh"><b>اختار صورة المستوى</b><button id="pzovx">×</button></div><div class="pzovg" id="pzovg"><div class="empty">بنحمّل الصور…</div></div></div>';
   document.body.appendChild(ov);
   ov.querySelector('#pzovx').onclick=function(){ov.remove()};
-  let ids=[];try{ids=await PhotoKit.ids()}catch(e){}
+  let pzs=[],ids=[];
+  try{pzs=(await moRpc('mo_puzzle_image_list',{}))||[]}catch(e){}
+  try{ids=await PhotoKit.ids()}catch(e){}
   const g=ov.querySelector('#pzovg');
-  if(!ids.length){g.innerHTML='<div class="empty">مفيش صور مرفوعة على المنيو</div>';return}
-  g.innerHTML=ids.map(function(i){return '<button class="pzpick" data-id="'+esc(i)+'"><span class="pzpth" data-th="'+esc(i)+'"></span><i>'+esc(i)+'</i></button>'}).join('');
+  const card=function(value,label,thumbUrl){
+    return '<button class="pzpick" data-v="'+esc(value)+'"><span class="pzpth" '+(thumbUrl?'style="background-image:url('+thumbUrl+')"':'')+'></span><i>'+esc(label)+'</i></button>';
+  };
+  let html='';
+  if(pzs.length){
+    html+='<div class="pzgh">صور البازل</div>'+pzs.map(function(x){return card('pzi:'+x.key,'بازل '+x.key,x.thumb?('data:image/webp;base64,'+x.thumb):'')}).join('');
+  }
+  html+='<div class="pzgh">صور المنيو</div>';
+  html+=ids.length?ids.map(function(i){return card(i,i,'')}).join(''):'<div class="empty">مفيش صور منيو</div>';
+  html+='<div class="pzgh">مكان فاضي</div>'+card('','بدون صورة — يظهر مكان فاضي','');
+  g.innerHTML=html;
   ids.forEach(function(i){
-    PhotoKit.thumb(i).then(function(u){const e=g.querySelector('[data-th="'+i+'"]');if(e&&u)e.style.backgroundImage='url('+u+')'}).catch(function(){});
+    PhotoKit.thumb(i).then(function(u){const e=g.querySelector('[data-v="'+i+'"] .pzpth');if(e&&u)e.style.backgroundImage='url('+u+')'}).catch(function(){});
   });
   g.querySelectorAll('.pzpick').forEach(function(b){
     b.onclick=function(){
-      const id=b.getAttribute('data-id');
-      PZSET['img_'+key]=id;
-      const nm=$('#pz-nm-'+key);if(nm)nm.textContent=id;
-      const th=$('#pz-th-'+key);
-      PhotoKit.thumb(id).then(function(u){if(th&&u){th.style.backgroundImage='url('+u+')';th.textContent=''}}).catch(function(){});
+      const v=b.getAttribute('data-v');
+      PZSET['img_'+key]=v;
+      const nm=$('#pz-nm-'+key);if(nm)nm.textContent=v?(v.indexOf('pzi:')===0?('بازل '+v.slice(4)):v):'مفيش صورة — بيظهر مكان فاضي';
+      pzShowThumb(key);
       ov.remove();
       const m=$('#pz-msg');if(m)m.textContent='الصورة اتغيرت — اضغط «احفظ الإعدادات»';
     };
@@ -1243,6 +1259,7 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 .pzpick{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;align-items:center}
 .pzpick .pzpth{width:100%;aspect-ratio:1/1;border-radius:8px;background:#eaf5f4 center/cover no-repeat;display:block}
 .pzpick i{font-size:9.5px;color:var(--muted);font-style:normal;word-break:break-all;text-align:center}
+.pzovg .pzgh{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--ink);margin:6px 0 2px}
 </style>
 </body>
 </html>

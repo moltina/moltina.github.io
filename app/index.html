@@ -607,7 +607,7 @@ function ensureOrder(ph){
   }
   if(cur.status==='pending'&&cur.sig===sig)return {ok:true,order:cur,reused:true};
   if(cur.status==='pending'){
-   return moRpc('mo_order_edit',{p_order:cur.order_id,p_token:cur.token,p_items:payload.items,p_total:payload.total,p_addr:payload.addr,p_note:payload.note,p_items_text:payload.items_text})
+   return moRpc('mo_order_edit',{p_order:cur.order_id,p_token:cur.token,p_items:payload.items,p_total:payload.total,p_addr:payload.addr,p_note:payload.note,p_items_text:payload.items_text,p_lat:payload.lat,p_lng:payload.lng})
     .then(function(r){
      if(r&&r.ok){var o=Object.assign({},cur,{sig:sig,total:payload.total,items:payload.items});ordSave(o);return {ok:true,order:o,edited:true}}
      if(r&&r.error==='locked'){var o3=Object.assign({},cur,{status:r.status||'preparing'});ordSave(o3);return {ok:false,error:'locked',order:o3}}

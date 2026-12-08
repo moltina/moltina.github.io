@@ -172,7 +172,7 @@ async function livePanels(){
     try{const r=await moRpc('mo_driver_list',{p_token:token,p_branch_key:b.key});ds=(r&&r.drivers)||[]}catch(e){}
     dhtml+='<div class="dbranch"><div class="dbt">'+esc(b.name||b.key)+'</div>'+
       (ds.length?ds.map(d=>'<div class="drow"><div><b>'+esc(d.name)+'</b><span>'+esc(d.username)+(d.phone?' · '+esc(d.phone):'')+(d.active?'':' · موقوف')+'</span></div>'+
-        '<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button></div>'+
+        '<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button><button class="mini-b danger" data-ddel="'+d.id+'">حذف</button></div>'+
         '<div class="dcred"><input data-du="'+d.id+'" value="'+esc(d.username||'')+'" dir="ltr" placeholder="اسم المستخدم"><input data-dp="'+d.id+'" value="" dir="ltr" type="text" placeholder="باسورد جديد (6+)"><button class="mini-b" data-dset="'+d.id+'">حفظ الحساب</button></div>').join(''):'<div class="empty2">مفيش طيارين</div>')+
       '<div class="dadd"><input data-nm="'+b.key+'" placeholder="اسم الطيار"><input data-ph="'+b.key+'" placeholder="الموبايل" dir="ltr"><input data-un="'+b.key+'" placeholder="اسم المستخدم (اختياري)" dir="ltr"><input data-pw="'+b.key+'" placeholder="الباسورد (اختياري)" dir="ltr"><button data-add="'+b.key+'">إضافة</button></div>'+
       '<div class="dout" id="dout-'+b.key+'"></div></div>';
@@ -227,6 +227,30 @@ async function livePanels(){
             : 'مش قادر أحفظ';
         }
       }catch(e){out.textContent='مش قادر أوصل للسيرفر'}
+      btn.disabled=false;
+    };
+  });
+  dc.querySelectorAll('[data-ddel]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const id=Number(btn.getAttribute('data-ddel'));
+      const row=btn.closest('.drow');
+      const nmEl=row?row.querySelector('b'):null;
+      const nm=nmEl?nmEl.textContent.trim():'';
+      const out=btn.closest('.dbranch').querySelector('.dout');
+      if(!confirm('تحذف الطيار «'+nm+'» نهائيًا؟\n\nمش هيقدر يدخل صفحة الطيارين تاني، وهيشيل من كل القوايم.\nالطلبات اللي سلّمها قبل كده هتفضل باسمه في التقارير.'))return;
+      btn.disabled=true;
+      if(out)out.innerHTML='';
+      try{
+        const r=await moRpc('mo_driver_delete',{p_token:token,p_id:id});
+        if(r&&r.ok){toastM('الطيار اتحذف');await livePanels();return}
+        const e2=(r&&r.error)||'';
+        const msg = e2==='busy' ? 'الطيار معاه طلب لسه ما اتسلّمش — ما ينفعش يتحذف دلوقتي. سلّم الطلب أو حوّله لطيار تاني الأول.'
+          : e2==='not_found' ? 'الطيار ده مش موجود أصلًا.'
+          : e2==='owner_only' ? 'الحذف من صلاحية صاحب المحل بس.'
+          : 'مش قادر أحذف الطيار، جرب تاني.';
+        if(out)out.innerHTML='<div class="cred" style="color:#a12b2b">'+msg+'</div>';
+        else toastM(msg);
+      }catch(e){ if(out)out.textContent='مش قادر أوصل للسيرفر'; }
       btn.disabled=false;
     };
   });
@@ -1479,6 +1503,5 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 .pzpick i{font-size:9.5px;color:var(--muted);font-style:normal;word-break:break-all;text-align:center}
 .pzovg .pzgh{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--ink);margin:6px 0 2px}
 </style>
-<div style="text-align:center;font-size:11.5px;font-weight:600;color:#4d7a7c;letter-spacing:.02em;direction:ltr;padding:22px 12px 30px;opacity:.9">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener" style="color:#14777a;text-decoration:none;font-weight:700">01027526300</a></div>
 </body>
 </html>

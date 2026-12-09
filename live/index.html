@@ -451,7 +451,7 @@ function card(o,kind){
   }
   return '<div class="o '+kind+'">'+
     '<div class="r1"><b title="'+esc(o.order_id)+'">#'+esc(String(o.order_id).slice(-5))+'</b><span class="st '+kind+'">'+STL[kind]+'</span>'+(bk?'<span class="st bk">حجز</span>':'')+'<span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
-    bkLine++
+    bkLine+
     '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
     (o.addr?'<div class="addr">'+esc(o.addr)+'</div>':'')+(o.lat!=null&&o.lng!=null?'<a class="geo" href="https://maps.google.com/?q='+o.lat+','+o.lng+'" target="_blank" rel="noopener">📍 موقع العميل</a>':'')+
     '<ul class="items">'+lines+'</ul>'+

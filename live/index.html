@@ -74,6 +74,14 @@ h2.h.quiet{color:var(--muted)}
 .o .st.preparing{background:#d9efee;color:#0d5d61}
 .o .st.assigned{background:#dbe6ef;color:#1f4d6b}
 .o .st.on_way{background:#d8eee2;color:#1f6b4a}
+.o .st.booked{background:#e8e1f4;color:#4b3570}
+.o .st.bk{background:#fbf1d8;color:#7a5713}
+.o .bkline{margin:2px 0 6px;background:#fbf1d8;border:1px solid #e6cf9c;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:800;color:#7a5713;line-height:1.6}
+.o .bkline.paid{background:#e4f3ec;border-color:#b9ddcb;color:#1f6b4a}
+.bkbar{margin:0 0 12px;background:#fff8e8;border:1.5px solid #e6cf9c;border-radius:14px;padding:11px 13px}
+.bkbar .bt{font-size:12.5px;font-weight:800;color:#7a5713;margin-bottom:6px}
+.bkbar .bi{font-size:12px;font-weight:700;color:#8a6a13;line-height:1.7}
+.bkbar .bi b{color:#5c430f}
 .o .who{font-size:13px;font-weight:700}
 .o .who a{color:var(--teal2);text-decoration:none;font-weight:700;direction:ltr;display:inline-block}
 .o .addr{font-size:12px;color:var(--muted);margin-top:3px}
@@ -254,7 +262,9 @@ function ago(t){
   const h=Math.floor(m/60);
   return 'من '+h+' ساعة';
 }
-const STL={pending:'جديد',preparing:'تحت التجهيز',assigned:'مع الطيار',on_way:'في الطريق',delivered:'وصل',cancelled:'ملغي'};
+const STL={pending:'جديد',booked:'حجز مؤكد',preparing:'تحت التجهيز',assigned:'مع الطيار',on_way:'في الطريق',delivered:'وصل',cancelled:'ملغي'};
+function schedTxt(t){if(!t)return '';try{return new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return String(t)}}
+function dayDiff(t){const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((a-b)/86400000)}
 
 /* ---------- sound ---------- */
 let actx=null;
@@ -417,7 +427,15 @@ function card(o,kind){
     '<li><span class="n">'+esc(it.qty||1)+'</span><span>'+esc(it.name||'')+'</span><span class="p">'+money((Number(it.price)||0)*(Number(it.qty)||1))+'</span></li>'
   ).join(''):('<li><span>'+esc(o.items_text||'')+'</span></li>');
   let acts='';
-  if(kind==='pending'){
+  const bk=(o.kind==='booking');
+  const bkLine=bk?('<div class="bkline'+(o.dep_state==='paid'?' paid':'')+'">حجز — '+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام من الفرع':'توصيل')+'<br>'+(o.dep_state==='paid'?'العربون وصل ✓':'العربون: '+(o.dep_amount!=null?money(o.dep_amount)+' ج.م':'مش محدد'))+'</div>'):'';
+  if(kind==='pending'&&bk){
+    acts='<div class="acts"><button class="gold" data-a="depconfirm" data-o="'+esc(o.order_id)+'">تأكيد استلام العربون</button>'+
+         '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
+  }else if(kind==='booked'){
+    acts='<div class="acts"><button class="gold" data-a="bkstart" data-o="'+esc(o.order_id)+'">ابدأ التجهيز</button>'+
+         '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
+  }else if(kind==='pending'){
     acts='<div class="acts"><button class="gold" data-a="accept" data-o="'+esc(o.order_id)+'">قبول الطلب</button>'+
          '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
   }else if(kind==='preparing'){
@@ -432,7 +450,8 @@ function card(o,kind){
          '<button data-a="assign" data-o="'+esc(o.order_id)+'">تغيير</button></div>';
   }
   return '<div class="o '+kind+'">'+
-    '<div class="r1"><b title="'+esc(o.order_id)+'">#'+esc(String(o.order_id).slice(-5))+'</b><span class="st '+kind+'">'+STL[kind]+'</span><span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
+    '<div class="r1"><b title="'+esc(o.order_id)+'">#'+esc(String(o.order_id).slice(-5))+'</b><span class="st '+kind+'">'+STL[kind]+'</span>'+(bk?'<span class="st bk">حجز</span>':'')+'<span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
+    bkLine++
     '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
     (o.addr?'<div class="addr">'+esc(o.addr)+'</div>':'')+(o.lat!=null&&o.lng!=null?'<a class="geo" href="https://maps.google.com/?q='+o.lat+','+o.lng+'" target="_blank" rel="noopener">📍 موقع العميل</a>':'')+
     '<ul class="items">'+lines+'</ul>'+
@@ -442,14 +461,30 @@ function card(o,kind){
     acts+'</div>';
 }
 function sect(title,list,kind,quiet){
+  const none=kind==='pending'?'مفيش طلبات جديدة دلوقتي':kind==='booked'?'مفيش حجوزات مؤكدة':'مفيش حاجة هنا';
   return '<h2 class="h'+(quiet?' quiet':'')+'">'+title+(list.length?' <em>'+list.length+'</em>':'')+'</h2>'+
-    (list.length?list.map(o=>card(o,kind)).join(''):'<div class="empty'+(quiet?' mini':'')+'">'+(kind==='pending'?'مفيش طلبات جديدة دلوقتي':'مفيش حاجة هنا')+'</div>');
+    (list.length?list.map(o=>card(o,kind)).join(''):'<div class="empty'+(quiet?' mini':'')+'">'+none+'</div>');
+}
+function bkBar(){
+  const list=orders.filter(o=>o.kind==='booking'&&o.status!=='delivered'&&o.status!=='cancelled'&&o.sched_at);
+  if(!list.length)return '';
+  const rows=list.map(o=>{
+    const d=dayDiff(o.sched_at);
+    const when=d<0?'فات ميعادها':d===0?'النهاردة':d===1?'بكرة':('بعد '+d+' يوم');
+    const due=(d<=1);
+    return '<div class="bi"'+(due?' style="color:#a4540f"':'')+'>'+(due?'🔔 ':'')+'حجز <b>#'+esc(String(o.order_id).slice(-5))+'</b> — '+esc(when)+' '+esc(schedTxt(o.sched_at))+' · '+(o.dep_state==='paid'?'العربون مدفوع ✓':'العربون لسه'+(o.dep_amount!=null?' ('+money(o.dep_amount)+' ج.م)':''))+'</div>';
+  }).join('');
+  return '<div class="bkbar"><div class="bt">تنبيه الحجوزات</div>'+rows+'</div>';
 }
 function render(done){
   const g=s=>orders.filter(o=>o.status===s);
-  paintAlert(g('pending'));
+  const isBk=o=>o.kind==='booking';
+  paintAlert(g('pending').filter(o=>!isBk(o)));
   $('#board').innerHTML=
-    sect('طلبات جديدة',g('pending'),'pending')+
+    bkBar()+
+    sect('حجوزات في انتظار العربون',g('pending').filter(isBk),'pending')+
+    sect('طلبات جديدة',g('pending').filter(o=>!isBk(o)),'pending')+
+    sect('حجوزات مؤكدة',g('booked'),'booked')+
     sect('تحت التجهيز',g('preparing'),'preparing')+
     sect('مع الطيار',g('assigned'),'assigned',true)+
     sect('في الطريق',g('on_way'),'on_way',true);
@@ -497,6 +532,13 @@ document.addEventListener('click',async function(ev){
     if(a==='accept'){
       const r=await rpc('mo_order_accept',{p_token:token,p_order:o});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يقبل الطلب — غالباً اتقبل من جهاز تاني';
+    }else if(a==='depconfirm'){
+      if(!confirm('العربون وصل فعلاً على فودافون كاش؟'))return;
+      const r=await rpc('mo_booking_confirm',{p_token:token,p_order:o});
+      if(!r||!r.ok)$('#upd').textContent='مش قادر يأكد العربون — جرب تاني';
+    }else if(a==='bkstart'){
+      const r=await rpc('mo_booking_start',{p_token:token,p_order:o});
+      if(!r||!r.ok)$('#upd').textContent='مش قادر يبدأ تجهيز الحجز — جرب تاني';
     }else if(a==='cancel'){
       if(!confirm('إلغاء الطلب '+o+'؟'))return;
       const r=await rpc('mo_order_cancel',{p_token:token,p_order:o});

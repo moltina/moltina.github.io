@@ -1210,6 +1210,7 @@ async function load(){
     $('#upd').textContent='مش قادر يجيب البيانات — هنجرب تاني لوحده';
   }
   if(!timer)timer=setInterval(load,60000);
+  if(location.hash==='#menu'&&!$('#app').classList.contains('hide')&&$('#vmenu').classList.contains('hide'))mOpen();
 }
 function render(d){
   setTimeout(moPanels,0);
@@ -1287,11 +1288,13 @@ function mFindItem(id){
   var out=null;(MDATA.sections||[]).forEach(function(s){(s.items||[]).forEach(function(it){if(it.id===id)out={it:it,s:s}})});return out
 }
 function mOpen(){
+  try{history.replaceState(null,'','#menu')}catch(e){}
   $('#login').classList.add('hide');$('#app').classList.add('hide');$('#vmenu').classList.remove('hide');
   if(timer){clearInterval(timer);timer=null}
   mLoad(MBR);
 }
 function mClose(){
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   $('#vmenu').classList.add('hide');$('#app').classList.remove('hide');load();
 }
 async function mLoad(br){

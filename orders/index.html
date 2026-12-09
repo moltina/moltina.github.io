@@ -135,10 +135,55 @@ async function branchPanel(){
   });
 }
 
-const STL={pending:'جديد',preparing:'تحت التجهيز',assigned:'مع الطيار',on_way:'في الطريق',delivered:'وصل',cancelled:'ملغي'};
+const STL={pending:'جديد',booked:'حجز مؤكد',preparing:'تحت التجهيز',assigned:'مع الطيار',on_way:'في الطريق',delivered:'وصل',cancelled:'ملغي'};
+function schedTxt(t){if(!t)return '';try{return new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return String(t)}}
+function dayDiff(t){const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((a-b)/86400000)}
+let LIVE_ROWS=[];
+function bkPanels(){
+  const c=$('#bk-card');if(!c)return;
+  const list=(LIVE_ROWS||[]).filter(o=>o.kind==='booking'&&o.sched_at&&o.status!=='delivered'&&o.status!=='cancelled')
+    .sort((a,b)=>String(a.sched_at).localeCompare(String(b.sched_at)));
+  if(!list.length){c.innerHTML='<div class="empty">مفيش حجوزات جاية</div>';return}
+  c.innerHTML=list.map(o=>{
+    const d=dayDiff(o.sched_at);
+    const when=d<0?'فات ميعادها':d===0?'النهاردة':d===1?'بكرة':'بعد '+d+' يوم';
+    return '<div class="bkrow2"><span class="bn2">#'+esc(String(o.order_id).slice(-5))+'</span>'+
+      '<span>'+esc(o._b||'')+'</span>'+
+      '<span class="bw '+(o.dep_state==='paid'?'paid':'')+(d<=1?' due':'')+'">'+esc(when)+'</span>'+
+      '<span class="bm">'+esc(schedTxt(o.sched_at))+' · '+(o.dep_state==='paid'?'العربون مدفوع ✓':'العربون '+(o.dep_amount!=null?fmt(o.dep_amount)+' ج.م':'مش محدد'))+' · '+(STL[o.status]||o.status)+'</span></div>';
+  }).join('');
+}
 function moRpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
    .then(r=>r.text().then(t=>{if(!r.ok){throw new Error(t)}return t?JSON.parse(t):null}));
+}
+async function bkSettings(){
+  const c=$('#bkset-card');if(!c||!token)return;
+  let list=[];
+  try{const r=await moRpc('mo_branch_booking_list',{p_token:token});list=(r&&r.branches)||[]}catch(e){}
+  if(!list.length){c.innerHTML='<div class="empty">—</div>';return}
+  c.innerHTML=list.map(b=>'<div class="bkset" data-k="'+esc(b.key)+'">'+
+    '<div class="bn">'+esc(b.name||b.key)+'</div>'+
+    '<div class="bf"><label>رقم فودافون كاش<input class="vc" type="tel" inputmode="numeric" dir="ltr" placeholder="010xxxxxxxx" value="'+esc(b.vcash||'')+'"></label>'+
+    '<label>نسبة العربون %<input class="pc" type="number" min="0" max="100" step="1" placeholder="—" value="'+(b.dep_pct==null?'':b.dep_pct)+'"></label></div>'+
+    '<button class="mini-b sv">حفظ</button></div>').join('');
+  c.querySelectorAll('.bkset').forEach(row=>{
+    const k=row.getAttribute('data-k');
+    const btn=row.querySelector('.sv');
+    btn.onclick=async()=>{
+      const vc=row.querySelector('.vc').value.trim();
+      const pcr=row.querySelector('.pc').value.trim();
+      const pct=pcr===''?null:Number(pcr);
+      btn.disabled=true;
+      try{
+        const r=await moRpc('mo_branch_booking_save',{p_token:token,p_key:k,p_vcash:(vc===''?null:vc),p_pct:pct});
+        if(r&&r.ok){toastM('اتحفظ');await bkSettings();return}
+        const e2=(r&&r.error)||'';
+        toastM(e2==='bad_pct'?'النسبة لازم تكون بين 0 و100':e2==='bad_vcash'?'رقم فودافون كاش مش صحيح':'مش قادر أحفظ، جرب تاني');
+      }catch(e){toastM('مش قادر أوصل للسيرفر')}
+      btn.disabled=false;
+    };
+  });
 }
 async function livePanels(){
   const lc=$('#live-card'), dc=$('#drv-card');
@@ -153,12 +198,14 @@ async function livePanels(){
     }catch(e){}
   }
   rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  LIVE_ROWS=rows;
   const live=rows.filter(o=>o.status!=='delivered'&&o.status!=='cancelled');
   lc.innerHTML=live.length?live.map(o=>{
     const items=(o.items&&o.items.length)?o.items.map(x=>x.qty+'× '+esc(x.name)).join(' · '):esc(String(o.items_text||'').replace(/\n+/g,' · '));
     return '<div class="lrow">'+
       '<div class="lhead"><b>'+esc(o._b)+'</b><span class="st st-'+o.status+'">'+(STL[o.status]||o.status)+'</span>'+
       '<span class="num">'+fmt(o.total)+' ج.م</span></div>'+
+      (o.kind==='booking'?'<div class="bkline2">حجز — '+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام':'توصيل')+' · '+(o.dep_state==='paid'?'العربون مدفوع ✓':'العربون: '+(o.dep_amount!=null?fmt(o.dep_amount)+' ج.م':'مش محدد'))+'</div>':'')+
       '<div class="lmeta">'+esc(o.name||'')+(o.phone?' · '+esc(o.phone):'')+(o.driver_name?' · الطيار: '+esc(o.driver_name):' · مفيش طيار')+'</div>'+
       '<div class="litems">'+items+'</div>'+
       (o.addr?'<div class="laddr">'+esc(o.addr)+'</div>':'')+
@@ -201,6 +248,7 @@ async function livePanels(){
   branchPanel();
   ratingsPanel();
   pzPanel();
+  bkPanels();
   if($('#rep-go'))$('#rep-go').onclick=repLoad;
   if($('#rep-day')&&!$('#rep-day').value){$('#rep-day').value=repToday();repLoad()}
   dc.querySelectorAll('[data-add]').forEach(btn=>{
@@ -596,6 +644,21 @@ td b{font-weight:800}
 .donebtn{border:0;border-radius:10px;background:var(--teal);color:#fff;font-family:inherit;font-weight:800;font-size:13px;padding:9px 0;width:110px;transition:background .15s}
 .donebtn.arm{background:#b3261e}
 .donebtn[disabled]{opacity:.6}
+.bkline2{margin:5px 0 0;background:#fbf1d8;border:1px solid #e6cf9c;border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:800;color:#7a5713;line-height:1.6}
+.bkrow2{display:flex;align-items:center;gap:8px;font-size:12.5px;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
+.bkrow2:last-child{border:0}
+.bkrow2 .bn2{font-weight:800;color:var(--teal)}
+.bkrow2 .bw{background:#fbf1d8;border:1px solid #e6cf9c;color:#7a5713;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:800}
+.bkrow2 .bw.paid{background:#e4f3ec;border-color:#b9ddcb;color:#1f6b4a}
+.bkrow2 .bw.due{background:#ffe9d6;border-color:#e8b98d;color:#a4540f}
+.bkrow2 .bm{margin-inline-start:auto;font-size:11px;color:#6b8688}
+.bkset{border-bottom:1px solid var(--line);padding:11px 0}
+.bkset:last-child{border:0}
+.bkset .bn{font-weight:800;color:var(--teal);font-size:13.5px;margin-bottom:7px}
+.bkset .bf{display:flex;gap:8px;flex-wrap:wrap}
+.bkset .bf label{flex:1 1 130px;font-size:11.5px;font-weight:800;color:#6b8688}
+.bkset .bf input{width:100%;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;padding:8px 9px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.bkset .sv{margin-top:8px}
 .rem{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#3f5b5c;margin:2px 0 12px;cursor:pointer;user-select:none}
 .rem input{width:19px;height:19px;accent-color:#0f5f5c;margin:0}
 </style>
@@ -689,6 +752,12 @@ td b{font-weight:800}
 
     <h2 class="h">الطلبات الحية</h2>
     <div class="card" id="live-card"><div class="empty">—</div></div>
+
+    <h2 class="h">الحجوزات القادمة</h2>
+    <div class="card" id="bk-card"><div class="empty">—</div></div>
+
+    <h2 class="h">إعدادات الحجز</h2>
+    <div class="card" id="bkset-card"><div class="empty">—</div></div>
 
     <h2 class="h">الطيارين</h2>
     <div class="card" id="drv-card"><div class="empty">—</div></div>

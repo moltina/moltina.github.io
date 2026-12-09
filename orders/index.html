@@ -596,6 +596,8 @@ td b{font-weight:800}
 .donebtn{border:0;border-radius:10px;background:var(--teal);color:#fff;font-family:inherit;font-weight:800;font-size:13px;padding:9px 0;width:110px;transition:background .15s}
 .donebtn.arm{background:#b3261e}
 .donebtn[disabled]{opacity:.6}
+.rem{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#3f5b5c;margin:2px 0 12px;cursor:pointer;user-select:none}
+.rem input{width:19px;height:19px;accent-color:#0f5f5c;margin:0}
 </style>
 </head>
 <body>
@@ -608,6 +610,7 @@ td b{font-weight:800}
     <label>اسم المستخدم<input id="u" name="username" autocomplete="username" dir="ltr"></label>
     <label>الباسورد<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr"></label>
     <label id="p2wrap" class="hide">تأكيد الباسورد<input id="p2" name="password2" type="password" autocomplete="new-password" dir="ltr"></label>
+    <label class="rem" id="remwrap"><input type="checkbox" id="rem" checked> <span>تذكرني على الجهاز ده</span></label>
     <button id="go" type="submit">دخول</button>
     <p class="err" id="err"></p>
   </form>
@@ -981,7 +984,7 @@ const SB='https://llpvfjpnrcyklgtdobwi.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
 const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
 const $=s=>document.querySelector(s);
-let token=sessionStorage.getItem('mol-dash')||'';
+let token=sessionStorage.getItem('mol-dash')||localStorage.getItem('mol-dash')||'';
 let range='30',timer=null;
 
 function loadVisits(){
@@ -1017,7 +1020,7 @@ const CSV_HEAD={orders:['الوقت','الاسم','الموبايل','الفرع
                 customers:['الاسم','الموبايل','عدد الطلبات','إجمالي القيمة','آخر طلب']};
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function post(body){
-  if(body.action==='login')return rpc('mo_login',{p_user:body.u,p_pw:body.pw});
+  if(body.action==='login')return rpc('mo_login',{p_user:body.u,p_pw:body.pw,p_remember:!!body.rem});
   if(body.action==='setup')return rpc('mo_setup',{p_user:body.u,p_pw:body.pw});
   if(body.action==='data'){
     if(body.logout)return rpc('mo_logout',{p_token:body.token});
@@ -1178,12 +1181,12 @@ async function doLogin(ev){
       setupMode=false;paintLogin();
       $('#err').textContent='';
     }
-    const r=await post({action:'login',u:u,pw:p});
+    const rem=!!($('#rem')&&$('#rem').checked);const r=await post({action:'login',u:u,pw:p,rem:rem});
     if(!r.ok){
       $('#err').textContent=r.error==='locked'?'محاولات كتير غلط. استنى ١٠ دقايق وجرب تاني.':'اسم المستخدم أو الباسورد غلط';
       return;
     }
-    token=r.token;sessionStorage.setItem('mol-dash',token);
+    token=r.token;sessionStorage.setItem('mol-dash',token);try{if(rem)localStorage.setItem('mol-dash',token);else localStorage.removeItem('mol-dash')}catch(e){}
     $('#p').value='';
     await load();
   }catch(e){
@@ -1199,7 +1202,7 @@ async function load(){
   try{
     const r=await post({action:'data',token:token,range:range});
     if(!r.ok){
-      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-dash');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      if(r.error==='auth'){token='';sessionStorage.removeItem('mol-dash');try{localStorage.removeItem('mol-dash')}catch(e){};showLogin('الجلسة خلصت، ادخل تاني.');return}
       throw new Error(r.error);
     }
     render(r);
@@ -1248,7 +1251,7 @@ async function doExport(what){
   b.disabled=true;b.textContent='بنجهّز الملف…';
   try{
     const r=await post({action:'export',token:token,range:range,what:what});
-    if(!r.ok){if(r.error==='auth'){token='';sessionStorage.removeItem('mol-dash');showLogin('الجلسة خلصت، ادخل تاني.');return}throw new Error(r.error)}
+    if(!r.ok){if(r.error==='auth'){token='';sessionStorage.removeItem('mol-dash');try{localStorage.removeItem('mol-dash')}catch(e){};showLogin('الجلسة خلصت، ادخل تاني.');return}throw new Error(r.error)}
     if(!r.csv||!r.csv.trim()){$('#upd').textContent='مفيش بيانات في الفترة دي تحمّلها';return}
     download(r.name||('moltina-'+what+'.csv'),r.csv);
     $('#upd').textContent='الملف اتحمّل على جهازك';
@@ -1263,7 +1266,7 @@ $('#exp-customers').onclick=()=>doExport('customers');
 $('#lform').addEventListener('submit',doLogin);
 $('#out').onclick=async()=>{
   try{await post({action:'data',token:token,logout:1})}catch(e){}
-  token='';sessionStorage.removeItem('mol-dash');showLogin('');
+  token='';sessionStorage.removeItem('mol-dash');try{localStorage.removeItem('mol-dash')}catch(e){};showLogin('');
 };
 $('#chips').addEventListener('click',e=>{
   const b=e.target.closest('button[data-r]');if(!b)return;
@@ -1296,7 +1299,7 @@ async function mLoad(br){
   try{
     var d=await rpc('mo_admin_data',{p_token:token,p_branch:MBR});
     if(!d||d.error){
-      if(d&&(d.error==='unauthorized'||d.error==='auth')){token='';sessionStorage.removeItem('mol-dash');showLogin('الجلسة خلصت، ادخل تاني.');return}
+      if(d&&(d.error==='unauthorized'||d.error==='auth')){token='';sessionStorage.removeItem('mol-dash');try{localStorage.removeItem('mol-dash')}catch(e){};showLogin('الجلسة خلصت، ادخل تاني.');return}
       $('#mupd').textContent='مش قادر يجيب المنيو';return;
     }
     MDATA=d;mRender();

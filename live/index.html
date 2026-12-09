@@ -533,7 +533,11 @@ document.addEventListener('click',async function(ev){
       const r=await rpc('mo_order_accept',{p_token:token,p_order:o});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يقبل الطلب — غالباً اتقبل من جهاز تاني';
     }else if(a==='depconfirm'){
-      if(!confirm('العربون وصل فعلاً على فودافون كاش؟'))return;
+      if(b.getAttribute('data-arm')!=='1'){
+        b.setAttribute('data-arm','1');b.textContent='متأكد؟ العربون وصل؟';
+        setTimeout(function(){if(b.getAttribute('data-arm')==='1'){b.removeAttribute('data-arm');b.textContent='تأكيد استلام العربون'}},5000);
+        return;
+      }
       const r=await rpc('mo_booking_confirm',{p_token:token,p_order:o});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يأكد العربون — جرب تاني';
     }else if(a==='bkstart'){

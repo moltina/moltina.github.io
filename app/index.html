@@ -434,7 +434,8 @@ function itemHTML(it){
 function delivOn(){return S.mode==='delivery'||(S.mode==='booking'&&S.how!=='pickup')}
 function isBooking(){return S.mode==='booking'}
 function bkLocal(d){const p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
-function bkMinDate(){return bkLocal(new Date(Date.now()+24*3600*1000))}
+function cairoDay(d){try{return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}catch(e){return bkLocal(d)}}
+function bkMinDate(){var t=cairoDay(new Date()).split('-').map(Number);var x=new Date(Date.UTC(t[0],t[1]-1,t[2]));x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)}
 function bkWhen(){if(!S.bdate||!S.btime)return null;const d=new Date(S.bdate+'T'+S.btime);return isNaN(d.getTime())?null:d}
 function bkWhenTxt(d){try{return d.toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return d.toISOString()}}
 function feeNow(){if(!delivOn())return 0;return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
@@ -832,13 +833,13 @@ function modeCard(){
     '<label><span>الساعة</span><input type="time" id="bt" value="'+esc(S.btime||'')+'"></label></div>'+
     '<div class="bkhow"><button type="button" data-how="pickup" class="'+(S.how==='pickup'?'on':'')+'">استلام من الفرع</button>'+
     '<button type="button" data-how="delivery" class="'+(S.how!=='pickup'?'on':'')+'">توصيل</button></div>'+
-    '<div class="bknote">الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل. والدفع عند الاستلام.</div>'+
+    '<div class="bknote">أقرب ميعاد تقدر تحجز عليه بكرة. والدفع عند الاستلام.</div>'+
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
   '<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+
   '<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>'+
-  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>٢٤ ساعة قبل الميعاد</small></button>'+
+  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>أقرب ميعاد بكرة</small></button>'+
   '</div>'+bk+'</div>';
 }
 function totalsHTML(){
@@ -905,7 +906,7 @@ function cart(){
   if(isBooking()){
    const w=bkWhen();
    if(!w){toast('اختار يوم وساعة الحجز');return}
-   if(w.getTime()<Date.now()+24*3600*1000){toast('الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل');return}
+   if(cairoDay(w)<bkMinDate()){toast('أقرب ميعاد تحجز عليه بكرة');return}
   }
   const ph=normPhone(S.phone);
   if(!ph){toast('اكتب رقم موبايلك عشان الفرع يتواصل معاك');const f=$('#fp');if(f)f.focus();return}
@@ -918,7 +919,7 @@ function cart(){
   if(res.ok===false&&res.error==='locked'){toast('الطلب اتقبل في الفرع خلاص — مش هينفع يتعدل');go('order');return}
   if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
-  if(res.ok===false&&res.error==='too_soon'){toast('الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل');return}
+  if(res.ok===false&&res.error==='too_soon'){toast('أقرب ميعاد تحجز عليه بكرة');return}
   if(res.ok===false&&res.error==='bad_sched'){toast('اختار يوم وساعة الحجز');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);

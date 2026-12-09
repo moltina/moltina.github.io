@@ -437,7 +437,6 @@ function bkLocal(d){const p=function(n){return String(n).padStart(2,'0')};return
 function bkMinDate(){return bkLocal(new Date(Date.now()+24*3600*1000))}
 function bkWhen(){if(!S.bdate||!S.btime)return null;const d=new Date(S.bdate+'T'+S.btime);return isNaN(d.getTime())?null:d}
 function bkWhenTxt(d){try{return d.toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return d.toISOString()}}
-function depInfo(){const pct=(BRANCH&&BRANCH.dep_pct!=null)?+BRANCH.dep_pct:null;const amt=(pct&&pct>0)?Math.round(sub()*pct)/100:null;return {pct:pct,amt:amt,vcash:(BRANCH&&BRANCH.vcash)?String(BRANCH.vcash):null}}
 function feeNow(){if(!delivOn())return 0;return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
@@ -524,13 +523,11 @@ function moBrApply(list){
   if(b.phones&&b.phones.length)t.phones=b.phones;
   if(b.zones&&b.zones.length)t.zones=b.zones;
   if(b.free_over!==null&&b.free_over!==undefined)t.freeOver=Number(b.free_over);
-  t.vcash=(b.vcash===undefined?null:b.vcash);
-  t.dep_pct=(b.dep_pct===null||b.dep_pct===undefined)?null:Number(b.dep_pct);
  });
  var me=BRANCHES[BRANCH.key];
  if(me){
   BRANCH.wa=me.wa;BRANCH.sub=me.sub;BRANCH.phones=me.phones;
-  BRANCH.zones=me.zones;BRANCH.freeOver=me.freeOver;BRANCH.vcash=me.vcash;BRANCH.dep_pct=me.dep_pct;
+  BRANCH.zones=me.zones;BRANCH.freeOver=me.freeOver;
   try{ZONES=BRANCH.zones||[];FREE_OVER=BRANCH.freeOver===undefined?null:BRANCH.freeOver}catch(e){}
  }
  return any;
@@ -565,7 +562,7 @@ function moBranchLive(){
      var list=(j&&j.branches)||[];
      if(!list.length)return;
      try{localStorage.setItem('mol-br',JSON.stringify(list.map(function(b){
-       return {key:b.key,wa:b.wa,sub:b.sub,phones:b.phones,zones:b.zones,free_over:b.free_over,vcash:b.vcash,dep_pct:b.dep_pct};
+       return {key:b.key,wa:b.wa,sub:b.sub,phones:b.phones,zones:b.zones,free_over:b.free_over};
      })))}catch(e){}
      if(moBrApply(list))moBrRepaint();
      done();
@@ -653,7 +650,7 @@ function createOrder(ph,payload,sig){
  return moRpc('mo_order_create',{p_branch:BRANCH.key,p_name:(S.name||'').trim(),p_phone:ph,p_addr:payload.addr,p_note:payload.note,p_items:payload.items,p_total:payload.total,p_items_text:payload.items_text,p_lat:payload.lat,p_lng:payload.lng,p_kind:payload.kind,p_pickup:payload.pickup,p_sched_at:payload.sched_at})
   .then(function(r){
    if(!r||!r.ok)return {ok:false,error:(r&&r.error)||'net',min_hours:(r&&r.min_hours)||null};
-   var o={order_id:r.order_id,token:r.token,status:'pending',sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at,dep_state:r.dep_state||'none',dep_amount:(r.dep_amount==null?null:r.dep_amount),dep_pct:(r.dep_pct==null?null:r.dep_pct),vcash:r.vcash||null};
+   var o={order_id:r.order_id,token:r.token,status:'pending',sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at};
    ordSave(o);return {ok:true,order:o,created:true};
   });
 }
@@ -689,7 +686,7 @@ window.addEventListener('resize',function(){setTimeout(paintScoot,60)});
 const OST={pending:['مستني الفرع يقبله',0],booked:['الحجز مؤكد',1],preparing:['تحت التجهيز',1],assigned:['مع الطيار',2],on_way:['في الطريق',2],delivered:['وصل',3],cancelled:['ملغي',-1]};
 function paintOrder(o){
  const bk=(o.kind==='booking');
- const st=(bk&&o.status==='pending')?['في انتظار العربون',0]:(OST[o.status]||OST.pending);
+ const st=(bk&&o.status==='pending')?['مستني الفرع يقبله',0]:(OST[o.status]||OST.pending);
  const steps=[0,1,2,3].map(function(i){return '<i class="'+(i<st[1]?'done':(i===st[1]?'on':''))+'"></i>'}).join('');
  const list=(o.items&&o.items.length?o.items:[]).map(function(x){return '<div class="line"><span class="q">'+x.qty+'</span><span>'+x.name+'</span><span class="pr">'+fmt((x.price||0)*x.qty)+' ج.م</span></div>'}).join('');
  const open=o.status==='pending';
@@ -697,9 +694,7 @@ function paintOrder(o){
  const bkCard=bk?('<div class="card dep" style="margin-top:12px">'+
    '<div style="font-weight:800;font-size:14.5px;margin-bottom:6px">'+(o.sched_at?'حجز — '+esc(bkWhenTxt(new Date(o.sched_at))):'حجز')+'</div>'+
    '<div>'+(o.pickup?'استلام من الفرع':'توصيل')+'</div>'+
-   '<div style="margin-top:6px">'+(o.dep_state==='paid'?'العربون وصل ✓ — الحجز مؤكد':'العربون: '+(o.dep_amount!=null?'<b><span class="num">'+fmt(o.dep_amount)+'</span> ج.م</b>':'<b>بيتحدد من الفرع</b>'))+'</div>'+
-   (o.dep_state!=='paid'&&o.vcash?'<div style="margin-top:6px">فودافون كاش: <b><span class="num">'+esc(o.vcash)+'</span></b></div>':'')+
-   (o.dep_state!=='paid'?'<div style="margin-top:6px">'+(o.vcash?'حوّل العربون على الرقم ده، وابعت صورة التحويل على واتساب الفرع. أول ما الفرع يأكد، الحجز يتأكد.':'الفرع هيبعتلك رقم فودافون كاش على واتساب، وبعد التحويل تبعت صورة التحويل ويتأكد الحجز.')+'</div>':'')+
+   '<div style="margin-top:6px">الدفع عند الاستلام</div>'+
   '</div>'):'';
  $('#p-order').innerHTML=
   '<div class="card"><div class="num">'+ordNum(o)+'</div><div class="stt">'+st[0]+'</div>'+
@@ -709,7 +704,7 @@ function paintOrder(o){
   '<div class="card" style="margin-top:12px">'+list+'<div class="tot big"><span>الإجمالي</span><b><bdi dir="ltr">'+fmt(o.total||0)+'</bdi> ج.م</b></div></div>'+
   bkCard+
   (open&&!bk?'<div class="warn">طلبك متسجل عندنا. واتساب هيفتح برسالة جاهزة فيها رقم الطلب — <b>ابعت الرسالة للفرع</b> عشان يبدأ التجهيز. لو عدّلت السلة، ابعت تاني وهيتبعت كتعديل على نفس الطلب.</div>':'')+
-  (open&&bk&&o.dep_state!=='paid'?'<div class="warn"><b>في انتظار العربون.</b> الحجز مش متأكد لسه — بعد ما تحوّل العربون وتبعت صورة التحويل للفرع على واتساب، الفرع يأكد الحجز.</div>':'')+
+  (open&&bk?'<div class="warn">الحجز لسه مش متأكد — الفرع هيكلمك على واتساب ويأكد الحجز. والدفع عند الاستلام.</div>':'')+
   (o.status==='booked'?'<div class="warn">الحجز مؤكد ✓ — الفرع هيفضل متابع معاك، وهيبدأ يجهز الحجز قبل الميعاد.</div>':'')+
   (o.status==='preparing'?'<div class="warn">الفرع قبل طلبك وبدأ يجهزه. بعد كده مفيش تعديل — لو محتاج حاجة كلم الفرع.</div>':'')+
   (o.status!=='delivered'&&o.status!=='cancelled'?'<button class="card pzcard" id="pzopen"><div class="grow"><div class="val">بازل كيكة السحاب</div><div class="sub">وإنت مستني الطلب — كل بازل تخلصه ياخد نقط</div></div><span class="pzpts">العب</span></button>':'')+
@@ -809,7 +804,7 @@ function orderPage(){
  if(!o){$('#p-order').innerHTML='<div class="empty">مفيش طلب متسجل على الموبايل ده<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>';return}
  paintOrder(o);
  const pull=function(){moRpc('mo_order_status',{p_order:o.order_id,p_token:o.token}).then(function(r){
-  if(r&&r.ok){const u=Object.assign({},o,{status:r.status,items:r.items||o.items,total:r.total,driver:r.driver_name||null,kind:r.kind||o.kind,pickup:(r.pickup===undefined?o.pickup:r.pickup),sched_at:r.sched_at||o.sched_at,dep_state:r.dep_state||o.dep_state,dep_amount:(r.dep_amount===undefined?o.dep_amount:r.dep_amount),dep_pct:(r.dep_pct===undefined?o.dep_pct:r.dep_pct),vcash:r.vcash||o.vcash});ordSave(u);
+  if(r&&r.ok){const u=Object.assign({},o,{status:r.status,items:r.items||o.items,total:r.total,driver:r.driver_name||null,kind:r.kind||o.kind,pickup:(r.pickup===undefined?o.pickup:r.pickup),sched_at:r.sched_at||o.sched_at});ordSave(u);
    if(page==='order')paintOrder(u)}
  }).catch(function(){})};
  pull();ordPoll=setInterval(pull,20000);
@@ -824,30 +819,26 @@ function waText(num){
  if(ZONES.length){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+fmt(sub()+f)+' ج.م','')}
  else lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
  if(S.name)lines.push('الاسم: '+S.name);
- if(isBooking()){var dp=depInfo();lines.push('العربون: '+(dp.amt!=null?fmt(dp.amt)+' ج.م ('+dp.pct+'%)':'بيتحدد من الفرع')+(dp.vcash?' — فودافون كاش '+dp.vcash:''))}
  if(S.phone)lines.push('الموبايل: '+S.phone);
  if(S.addr)lines.push('العنوان: '+S.addr);
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
 function modeCard(){
- const m=S.mode,dep=depInfo();let bk='';
+ const m=S.mode;let bk='';
  if(m==='booking'){
   bk='<div class="bk">'+
     '<div class="bkrow"><label><span>يوم الحجز</span><input type="date" id="bd" min="'+bkMinDate()+'" value="'+esc(S.bdate||'')+'"></label>'+
     '<label><span>الساعة</span><input type="time" id="bt" value="'+esc(S.btime||'')+'"></label></div>'+
     '<div class="bkhow"><button type="button" data-how="pickup" class="'+(S.how==='pickup'?'on':'')+'">استلام من الفرع</button>'+
     '<button type="button" data-how="delivery" class="'+(S.how!=='pickup'?'on':'')+'">توصيل</button></div>'+
-    '<div class="bknote">الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل. وكل حجز محتاج عربون قبل ما يتأكد.</div>'+
-    '<div class="dep">العربون: '+(dep.pct!=null&&dep.amt!=null?'<b><span class="num">'+fmt(dep.amt)+'</span> ج.م</b> ('+dep.pct+'% من قيمة الطلب)':'<b>بيتحدد من الفرع</b>')+
-     '<br>'+(dep.vcash?'حوّله على فودافون كاش: <b><span class="num">'+esc(dep.vcash)+'</span></b>':'الفرع هيبعتلك رقم فودافون كاش على واتساب')+
-     '<br>بعد التحويل ابعت صورة التحويل على واتساب الفرع، والفرع يأكد الحجز.'+(dep.pct!=null?'':'')+'</div>'+
+    '<div class="bknote">الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل. والدفع عند الاستلام.</div>'+
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
   '<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+
   '<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>'+
-  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>عربون + 24 ساعة</small></button>'+
+  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>٢٤ ساعة قبل الميعاد</small></button>'+
   '</div>'+bk+'</div>';
 }
 function totalsHTML(){

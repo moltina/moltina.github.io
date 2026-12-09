@@ -817,7 +817,7 @@ function waText(num){
  if(num)lines.push('رقم الطلب: '+num);
  lines.push('');
  Object.entries(S.cart).forEach(([k,v])=>{const it=LK(k);if(it)lines.push(`${v} × ${it.label||it.name} = ${fmt(it.price*v)} ج.م`)});
- if(ZONES.length){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+fmt(sub()+f)+' ج.م','')}
+ if(delivOn()&&ZONES.length&&S.zone!==null){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+fmt(sub()+f)+' ج.م','')}
  else lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
  if(S.name)lines.push('الاسم: '+S.name);
  if(S.phone)lines.push('الموبايل: '+S.phone);

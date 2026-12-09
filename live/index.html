@@ -428,9 +428,9 @@ function card(o,kind){
   ).join(''):('<li><span>'+esc(o.items_text||'')+'</span></li>');
   let acts='';
   const bk=(o.kind==='booking');
-  const bkLine=bk?('<div class="bkline'+(o.dep_state==='paid'?' paid':'')+'">حجز — '+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام من الفرع':'توصيل')+'<br>'+(o.dep_state==='paid'?'العربون وصل ✓':'العربون: '+(o.dep_amount!=null?money(o.dep_amount)+' ج.م':'مش محدد'))+'</div>'):'';
+  const bkLine=bk?('<div class="bkline">حجز — '+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام من الفرع':'توصيل')+'</div>'):'';
   if(kind==='pending'&&bk){
-    acts='<div class="acts"><button class="gold" data-a="depconfirm" data-o="'+esc(o.order_id)+'">تأكيد استلام العربون</button>'+
+    acts='<div class="acts"><button class="gold" data-a="accept" data-o="'+esc(o.order_id)+'">قبول الحجز</button>'+
          '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
   }else if(kind==='booked'){
     acts='<div class="acts"><button class="gold" data-a="bkstart" data-o="'+esc(o.order_id)+'">ابدأ التجهيز</button>'+
@@ -472,7 +472,7 @@ function bkBar(){
     const d=dayDiff(o.sched_at);
     const when=d<0?'فات ميعادها':d===0?'النهاردة':d===1?'بكرة':('بعد '+d+' يوم');
     const due=(d<=1);
-    return '<div class="bi"'+(due?' style="color:#a4540f"':'')+'>'+(due?'🔔 ':'')+'حجز <b>#'+esc(String(o.order_id).slice(-5))+'</b> — '+esc(when)+' '+esc(schedTxt(o.sched_at))+' · '+(o.dep_state==='paid'?'العربون مدفوع ✓':'العربون لسه'+(o.dep_amount!=null?' ('+money(o.dep_amount)+' ج.م)':''))+'</div>';
+    return '<div class="bi"'+(due?' style="color:#a4540f"':'')+'>'+(due?'🔔 ':'')+'حجز <b>#'+esc(String(o.order_id).slice(-5))+'</b> — '+esc(when)+' '+esc(schedTxt(o.sched_at))+'</div>';
   }).join('');
   return '<div class="bkbar"><div class="bt">تنبيه الحجوزات</div>'+rows+'</div>';
 }
@@ -482,7 +482,7 @@ function render(done){
   paintAlert(g('pending').filter(o=>!isBk(o)));
   $('#board').innerHTML=
     bkBar()+
-    sect('حجوزات في انتظار العربون',g('pending').filter(isBk),'pending')+
+    sect('حجوزات جديدة',g('pending').filter(isBk),'pending')+
     sect('طلبات جديدة',g('pending').filter(o=>!isBk(o)),'pending')+
     sect('حجوزات مؤكدة',g('booked'),'booked')+
     sect('تحت التجهيز',g('preparing'),'preparing')+
@@ -532,14 +532,6 @@ document.addEventListener('click',async function(ev){
     if(a==='accept'){
       const r=await rpc('mo_order_accept',{p_token:token,p_order:o});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يقبل الطلب — غالباً اتقبل من جهاز تاني';
-    }else if(a==='depconfirm'){
-      if(b.getAttribute('data-arm')!=='1'){
-        b.setAttribute('data-arm','1');b.textContent='متأكد؟ العربون وصل؟';
-        setTimeout(function(){if(b.getAttribute('data-arm')==='1'){b.removeAttribute('data-arm');b.textContent='تأكيد استلام العربون'}},5000);
-        return;
-      }
-      const r=await rpc('mo_booking_confirm',{p_token:token,p_order:o});
-      if(!r||!r.ok)$('#upd').textContent='مش قادر يأكد العربون — جرب تاني';
     }else if(a==='bkstart'){
       const r=await rpc('mo_booking_start',{p_token:token,p_order:o});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يبدأ تجهيز الحجز — جرب تاني';

@@ -688,18 +688,18 @@ function paintScoot(){
 window.addEventListener('resize',function(){setTimeout(paintScoot,60)});
 const OST={pending:['مستني الفرع يقبله',0],booked:['الحجز مؤكد',1],preparing:['تحت التجهيز',1],assigned:['مع الطيار',2],on_way:['في الطريق',2],delivered:['وصل',3],cancelled:['ملغي',-1]};
 function paintOrder(o){
- const st=OST[o.status]||OST.pending;
+ const bk=(o.kind==='booking');
+ const st=(bk&&o.status==='pending')?['في انتظار العربون',0]:(OST[o.status]||OST.pending);
  const steps=[0,1,2,3].map(function(i){return '<i class="'+(i<st[1]?'done':(i===st[1]?'on':''))+'"></i>'}).join('');
  const list=(o.items&&o.items.length?o.items:[]).map(function(x){return '<div class="line"><span class="q">'+x.qty+'</span><span>'+x.name+'</span><span class="pr">'+fmt((x.price||0)*x.qty)+' ج.م</span></div>'}).join('');
  const open=o.status==='pending';
  const done=(o.status==='delivered'||o.status==='cancelled');
- const bk=(o.kind==='booking');
  const bkCard=bk?('<div class="card dep" style="margin-top:12px">'+
    '<div style="font-weight:800;font-size:14.5px;margin-bottom:6px">'+(o.sched_at?'حجز — '+esc(bkWhenTxt(new Date(o.sched_at))):'حجز')+'</div>'+
    '<div>'+(o.pickup?'استلام من الفرع':'توصيل')+'</div>'+
    '<div style="margin-top:6px">'+(o.dep_state==='paid'?'العربون وصل ✓ — الحجز مؤكد':'العربون: '+(o.dep_amount!=null?'<b><span class="num">'+fmt(o.dep_amount)+'</span> ج.م</b>':'<b>بيتحدد من الفرع</b>'))+'</div>'+
    (o.dep_state!=='paid'&&o.vcash?'<div style="margin-top:6px">فودافون كاش: <b><span class="num">'+esc(o.vcash)+'</span></b></div>':'')+
-   (o.dep_state!=='paid'?'<div style="margin-top:6px">حوّل العربون على الرقم ده، وابعت صورة التحويل على واتساب الفرع. أول ما الفرع يأكد، الحجز يتأكد.</div>':'')+
+   (o.dep_state!=='paid'?'<div style="margin-top:6px">'+(o.vcash?'حوّل العربون على الرقم ده، وابعت صورة التحويل على واتساب الفرع. أول ما الفرع يأكد، الحجز يتأكد.':'الفرع هيبعتلك رقم فودافون كاش على واتساب، وبعد التحويل تبعت صورة التحويل ويتأكد الحجز.')+'</div>':'')+
   '</div>'):'';
  $('#p-order').innerHTML=
   '<div class="card"><div class="num">'+ordNum(o)+'</div><div class="stt">'+st[0]+'</div>'+

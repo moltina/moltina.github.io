@@ -211,7 +211,7 @@ async function cartPanel(){
       const to=btn.getAttribute('data-cart-brand')==='1';
       btn.disabled=true;
       try{
-        const r=await moRpc('mo_cart_set',{p_token:token,p_branch_key:null,p_closed:!to});
+        const r=await moRpc('mo_cart_set',{p_token:token,p_branch_key:null,p_closed:to});
         if(r&&r.ok){ toastM(to?'السلة اتفتحت للبراند':'السلة اتقفلت للبراند'); await cartPanel(); return; }
         toastM('مش قادر أغيّر مفتاح البراند');
       }catch(e){ toastM('مش قادر أوصل للسيرفر'); }
@@ -223,7 +223,7 @@ async function cartPanel(){
       const to=btn.getAttribute('data-cart-to')==='1';
       btn.disabled=true;
       try{
-        const r=await moRpc('mo_cart_set',{p_token:token,p_branch_key:btn.getAttribute('data-cart-branch'),p_closed:!to});
+        const r=await moRpc('mo_cart_set',{p_token:token,p_branch_key:btn.getAttribute('data-cart-branch'),p_closed:to});
         if(r&&r.ok){ toastM(to?'السلة اتفتحت للفرع':'السلة اتقفلت للفرع'); await cartPanel(); return; }
         toastM('مش قادر أغيّر مفتاح الفرع');
       }catch(e){ toastM('مش قادر أوصل للسيرفر'); }

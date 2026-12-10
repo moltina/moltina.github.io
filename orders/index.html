@@ -242,9 +242,9 @@ async function livePanels(){
     let ds=[];
     try{const r=await moRpc('mo_driver_list',{p_token:token,p_branch_key:b.key});ds=(r&&r.drivers)||[]}catch(e){}
     dhtml+='<div class="dbranch"><div class="dbt">'+esc(b.name||b.key)+'</div>'+
-      (ds.length?ds.map(d=>'<div class="drow"><div><b>'+esc(d.name)+'</b><span>'+esc(d.username)+(d.phone?' · '+esc(d.phone):'')+(d.active?'':' · موقوف')+'</span></div>'+
-        '<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button><button class="mini-b danger" data-ddel="'+d.id+'">حذف</button></div>'+
-        '<div class="dcred"><input data-du="'+d.id+'" value="'+esc(d.username||'')+'" dir="ltr" placeholder="اسم المستخدم"><input data-dp="'+d.id+'" value="" dir="ltr" type="text" placeholder="باسورد جديد (6+)"><button class="mini-b" data-dset="'+d.id+'">حفظ الحساب</button></div>').join(''):'<div class="empty2">مفيش طيارين</div>')+
+      (ds.length?ds.map(d=>'<div class="drow'+(d.active?'':' off')+'"><div><b>'+esc(d.name)+'</b><span>'+esc(d.username)+(d.phone?' · '+esc(d.phone):'')+(d.active?'':' · موقوف')+'</span></div>'+
+        '<button class="mini-b" data-dedit="'+d.id+'">تعديل</button>'+'<button class="mini-b'+(d.active?'':' go')+'" data-dact="'+d.id+'" data-a="'+(d.active?'0':'1')+'">'+(d.active?'إيقاف':'تشغيل')+'</button>'+'<button class="mini-b" data-rst="'+d.id+'">باسورد جديد</button><button class="mini-b danger" data-ddel="'+d.id+'">حذف</button></div>'+
+        '<div class="dedit hide" id="dedit-'+d.id+'">'+'<input data-en="'+d.id+'" value="'+esc(d.name||'')+'" placeholder="اسم الطيار">'+'<input data-ep="'+d.id+'" value="'+esc(d.phone||'')+'" placeholder="الموبايل" dir="ltr">'+'<select data-eb="'+d.id+'">'+branches.map(function(bb){return '<option value="'+esc(bb.key)+'"'+(bb.key===d.branch_key?' selected':'')+'>'+esc(bb.name||bb.key)+'</option>'}).join('')+'</select>'+'<button class="mini-b" data-esave="'+d.id+'" data-user="'+esc(d.username||'')+'">حفظ التعديل</button></div>'+'<div class="dcred"><input data-du="'+d.id+'" value="'+esc(d.username||'')+'" dir="ltr" placeholder="اسم المستخدم"><input data-dp="'+d.id+'" value="" dir="ltr" type="text" placeholder="باسورد جديد (6+)"><button class="mini-b" data-dset="'+d.id+'">حفظ الحساب</button></div>').join(''):'<div class="empty2">مفيش طيارين</div>')+
       '<div class="dadd"><input data-nm="'+b.key+'" placeholder="اسم الطيار"><input data-ph="'+b.key+'" placeholder="الموبايل" dir="ltr"><input data-un="'+b.key+'" placeholder="اسم المستخدم (اختياري)" dir="ltr"><input data-pw="'+b.key+'" placeholder="الباسورد (اختياري)" dir="ltr"><button data-add="'+b.key+'">إضافة</button></div>'+
       '<div class="dout" id="dout-'+b.key+'"></div></div>';
   }
@@ -256,6 +256,37 @@ async function livePanels(){
   hoursPanel();
   if($('#rep-go'))$('#rep-go').onclick=repLoad;
   if($('#rep-day')&&!$('#rep-day').value){$('#rep-day').value=repToday();repLoad()}
+  dc.querySelectorAll('[data-dedit]').forEach(function(btn){
+    btn.onclick=function(){var box=document.getElementById('dedit-'+btn.getAttribute('data-dedit'));if(box)box.classList.toggle('hide')};
+  });
+  dc.querySelectorAll('[data-esave]').forEach(function(btn){
+    btn.onclick=async function(){
+      var id=Number(btn.getAttribute('data-esave'));
+      var nm=(dc.querySelector('[data-en="'+id+'"]')||{}).value||'';
+      var ph=(dc.querySelector('[data-ep="'+id+'"]')||{}).value||'';
+      var bk=(dc.querySelector('[data-eb="'+id+'"]')||{}).value||null;
+      btn.disabled=true;
+      try{
+        var r=await moRpc('mo_driver_save',{p_token:token,p_id:id,p_branch_key:bk,p_name:String(nm).trim(),p_phone:String(ph).trim(),p_username:btn.getAttribute('data-user')||'',p_pw:null});
+        if(r&&r.ok){toastM('تم تعديل الطيار');await livePanels();return}
+        var e2=(r&&r.error)||'';
+        toastM(e2==='bad_name'?'اكتب اسم الطيار':e2==='username_taken'?'اسم المستخدم ده موجود':'مش قادر أحفظ التعديل');
+      }catch(e){toastM('مش قادر أوصل للسيرفر')}
+      btn.disabled=false;
+    };
+  });
+  dc.querySelectorAll('[data-dact]').forEach(function(btn){
+    btn.onclick=async function(){
+      var on=btn.getAttribute('data-a')==='1';
+      btn.disabled=true;
+      try{
+        var r=await moRpc('mo_driver_active',{p_token:token,p_id:Number(btn.getAttribute('data-dact')),p_active:on});
+        if(r&&r.ok){toastM(on?'الطيار رجع شغال':'الطيار اتوقف');await livePanels();return}
+        toastM('مش قادر أغيّر حالة الطيار');
+      }catch(e){toastM('مش قادر أوصل للسيرفر')}
+      btn.disabled=false;
+    };
+  });
   dc.querySelectorAll('[data-add]').forEach(btn=>{
     btn.onclick=async()=>{
       const k=btn.getAttribute('data-add');
@@ -628,6 +659,14 @@ td b{font-weight:800}
 .drow span{display:block;font-size:11px;color:#6b8688}
 .drow .mini-b{margin-inline-start:auto;background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;color:var(--teal);font-family:inherit;cursor:pointer}
 .drow .mini-b.danger{color:#a11;border-color:#e2b6b6}
+.drow.off{opacity:.62}
+.drow .mini-b.go{color:#0b6b2f;border-color:#a9d9b6}
+.dedit{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 8px}
+.dedit input,.dedit select{border:1.5px solid var(--line);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12.5px;background:#fff;width:100%;min-width:0}
+.dedit button{grid-column:1/-1;background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--teal);cursor:pointer}
+.todaybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#0b4a4f;color:#fff;border-radius:14px;padding:9px 13px;margin:0 0 10px;font-size:13px}
+.todaybar .tb-l{font-weight:800;color:#f0c766}
+.todaybar .tb-i{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;font-weight:700}
 .dadd{display:flex;gap:6px;margin-top:6px}
 .dadd input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12px}
 .dadd button{border:0;border-radius:9px;background:var(--teal);color:#fff;font-family:inherit;font-weight:800;font-size:12px;padding:7px 12px}
@@ -693,6 +732,7 @@ td b{font-weight:800}
       <button class="dl" id="exp-orders">تحميل الطلبات CSV</button>
       <button class="dl" id="exp-customers">تحميل العملاء CSV</button>
     </div>
+    <div class="todaybar" id="todaybar"><span class="tb-l">النهاردة</span><span class="tb-i">—</span></div>
     <div class="stats">
       <div class="stat"><div class="l">زيارات التطبيق</div><div class="v" id="s-visits">—</div><div class="s">من عداد الزيارات</div></div>
       <div class="stat"><div class="l">عدد الطلبات</div><div class="v" id="s-count">—</div><div class="s" id="s-all"></div></div>
@@ -1055,11 +1095,22 @@ let token=sessionStorage.getItem('mol-dash')||localStorage.getItem('mol-dash')||
 let range='30',timer=null;
 
 function loadVisits(){
-  const el=$('#s-visits'); if(!el) return;
-  fetch('https://abacus.jasoncameron.dev/info/moltina-app-x9k2q7/visits',{cache:'no-store'})
-    .then(r=>r.json())
-    .then(d=>{el.textContent=fmt(Math.max(0,Number(d.value)||0))})
-    .catch(()=>{el.textContent='—'});
+  const el=$('#s-visits'); if(!el||!token) return;
+  const days = range==='today'?1 : range==='7'?7 : range==='all'?0 : 30;
+  moRpc('mo_stats',{p_token:token,p_days:days}).then(function(d){
+    if(!d||d.ok===false||!d.kpi)return;
+    const k=d.kpi;
+    const v = range==='today'?k.visits_today : range==='7'?k.visits_7 : range==='all'?k.visits_all : k.visits_30;
+    el.textContent=fmt(Math.max(0,Number(v)||0));
+    const st=el.parentElement&&el.parentElement.querySelector('.s');
+    const tb=$('#todaybar');
+    if(tb) tb.innerHTML='<span class="tb-l">النهاردة</span><span class="tb-i">'+fmt(k.orders_today)+' طلب</span><span class="tb-i">'+fmt(k.visits_today)+' زيارة</span><span class="tb-i">'+moMoney(k.sales_today)+' ج.م</span>';
+    if(st&&!st.getAttribute('data-done')){
+      moRpc('mo_visits_since',{p_token:token}).then(function(v2){
+        if(v2&&v2.ok&&v2.from){st.textContent='من '+String(v2.from).slice(0,10)+' — أول يوم تتبع';st.setAttribute('data-done','1')}
+      }).catch(function(){});
+    }
+  }).catch(function(){el.textContent='—'});
 }
 function fmt(n){const x=Number(n)||0;return x.toLocaleString('en-US',{maximumFractionDigits:2})}
 function when(t){

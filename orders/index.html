@@ -1579,6 +1579,7 @@ function mRow(it,sec){
     '<input class="nt" data-f="note" placeholder="ملاحظة (اختياري)" value="'+mEsc(it.note||'')+'">'+
     '<div class="acts">'+
       '<button class="sw'+(soon?' on':'')+'" data-mact="item-soon" data-item="'+mEsc(it.id)+'" title="قريبًا: يظهر في التطبيق من غير سعر ومش بيتطلب"><i></i>قريبًا</button>'+
+      '<button class="sw'+(it.bookable?' on':'')+'" data-mact="item-book" data-item="'+mEsc(it.id)+'" title="متاح للحجز: التطبيق بيعرض «حجز لوقت قادم» لما كل أصناف السلة تكون متاحة للحجز"><i></i>متاح للحجز</button>'+
       '<button class="mini-b" data-mact="item-save" data-item="'+mEsc(it.id)+'">حفظ</button>'+
       '<button class="mini-b" data-mact="item-hide" data-item="'+mEsc(it.id)+'">'+(it.hidden?'إظهار':'إخفاء')+'</button>'+
       (has?'<button class="mini-b" data-mact="photo-del" data-item="'+mEsc(it.id)+'">شيل الصورة</button>':'')+
@@ -1634,6 +1635,13 @@ async function mAct(el){
       await rpc('mo_item_soon',{p_token:token,p_id:id,p_soon:on});
       if(!on&&!(Number(fs.it.price)>0)){toastM('اتقفل — الصنف لسه من غير سعر فمش هيظهر في التطبيق')}
       else{toastM(on?'اتعلّم قريبًا':'اتشال قريبًا')}
+      mLoad(MBR);return;
+    }
+    if(act==='item-book'){
+      var fbk=mFindItem(id);if(!fbk)return;
+      var onb=!fbk.it.bookable;
+      await rpc('mo_item_bookable',{p_token:token,p_id:id,p_bookable:onb});
+      toastM(onb?'اتعلّم: متاح للحجز':'اتشال: مش متاح للحجز');
       mLoad(MBR);return;
     }
     if(act==='item-hide'){

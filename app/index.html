@@ -354,7 +354,7 @@ function moApply(d){
  const secs=[];
  d.sections.forEach(function(sec){
   const rows=sec.rows||[];if(!rows.length)return;
-  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
+  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon,!!r.bk]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
  });
  if(!secs.length)return false;
  SECTIONS=secs;
@@ -364,8 +364,8 @@ function moApply(d){
   if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
  }
  ITEMS={};
- SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],sec:s.title,wt:s.wt}})});
- FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,soon:!!f.soon,sec:'جديد في مولتينا',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
+ SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],sec:s.title,wt:s.wt}})});
+ FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,soon:!!f.soon,bk:!!f.bk,sec:'جديد في مولتينا',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
  Object.keys(S.cart||{}).forEach(function(k){var ci=LK(k);if(ci&&ci.soon){delete S.cart[k]}});
  PHOTOS=d.photos||{};MOLIVE=true;
  if(!SECTIONS.some(function(s){return s.id===cur}))cur=SECTIONS[0].id;
@@ -407,7 +407,7 @@ function moLoad(key){
 }
 
 function fmt(n){return Number.isInteger(n)?String(n):String(Math.round(n*100)/100)}
-function LK(k){const p=k.split('@'),b=ITEMS[p[0]];if(!b)return null;if(p.length<2)return b;const w=+p[1];return {id:k,name:b.name,label:b.name+' · '+WL[p[1]],price:b.price*w,sec:b.sec}}
+function LK(k){const p=k.split('@'),b=ITEMS[p[0]];if(!b)return null;if(p.length<2)return b;const w=+p[1];return {id:k,name:b.name,label:b.name+' · '+WL[p[1]],price:b.price*w,bk:b.bk,sec:b.sec}}
 const S=(function(){try{return JSON.parse(localStorage.getItem('mol-app')||'{}')}catch(e){return {}}})();
 S.name=S.name||'';S.phone=S.phone||'';S.addr=S.addr||'';S.note=S.note||'';S.lat=(typeof S.lat==='number')?S.lat:null;S.lng=(typeof S.lng==='number')?S.lng:null;
 S.mode=(S.mode==='pickup'||S.mode==='booking')?S.mode:'delivery';S.how=(S.how==='pickup')?'pickup':'delivery';S.bdate=S.bdate||'';S.btime=S.btime||'';
@@ -865,6 +865,8 @@ function waText(num){
 }
 let BKCFG=null;
 function bkEnabled(){return !!(BKCFG&&BKCFG.enabled)}
+function bkAll(){var ks=Object.keys(S.cart||{}).filter(function(k){var it=LK(k);return it&&!it.soon});if(!ks.length)return false;return ks.every(function(k){var it=LK(k);return !!(it&&it.bk)})}
+function bkOn(){return bkEnabled()&&bkAll()}
 function bkDep(total){if(!BKCFG)return 0;if(BKCFG.dep_amt!=null)return Math.round(BKCFG.dep_amt*100)/100;if(BKCFG.dep_pct==null)return 0;return Math.round(total*BKCFG.dep_pct)/100}
 function bkCfgLoad(){if(!BRANCH||!BRANCH.key)return Promise.resolve(null);return moRpc('mo_booking_cfg',{p_branch:BRANCH.key}).then(function(r){BKCFG=(r&&r.ok)?r:null;return BKCFG}).catch(function(){return null})}
 function depWaText(o,dep){
@@ -885,14 +887,14 @@ function modeCard(){
     '<div class="bkhow"><button type="button" data-how="pickup" class="'+(S.how==='pickup'?'on':'')+'">استلام من الفرع</button>'+
     '<button type="button" data-how="delivery" class="'+(S.how!=='pickup'?'on':'')+'">توصيل</button></div>'+
     '<div class="bknote">أقرب ميعاد تقدر تحجز عليه بعد 24 ساعة.</div>'+
-    (bkEnabled()?'<div class="bknote bkdep">العربون: <b><bdi dir="ltr">'+fmt(bkDep(sub()))+'</bdi> ج.م</b> على فودافون كاش <b><bdi dir="ltr">'+esc(BKCFG.vcash)+'</bdi></b> — بعد الحجز تبعت صورة التحويل على واتساب.</div>':'')+
+    (bkOn()?'<div class="bknote bkdep">العربون: <b><bdi dir="ltr">'+fmt(bkDep(sub()))+'</bdi> ج.م</b> على فودافون كاش <b><bdi dir="ltr">'+esc(BKCFG.vcash)+'</bdi></b> — بعد الحجز تبعت صورة التحويل على واتساب.</div>':'')+
     (hasHours()?'<div class="bknote">مواعيد الفرع: '+hoursTxt()+'</div>':'')+
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
   '<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+
   '<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>'+
-  (bkEnabled()?'<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>أقرب ميعاد بكرة</small></button>':'')+
+  (bkOn()?'<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>أقرب ميعاد بكرة</small></button>':'')+
   '</div>'+bk+'</div>';
 }
 function totalsHTML(){
@@ -913,7 +915,7 @@ function wireMode(){
 }
 function cart(){
  if(!BKCFG||BKCFG.branch!==(BRANCH&&BRANCH.key)){bkCfgLoad().then(function(){if(page==='cart')cart()})}
- if(BKCFG&&BKCFG.branch===(BRANCH&&BRANCH.key)&&S.mode==='booking'&&!bkEnabled()){S.mode='pickup';save()}
+ if(BKCFG&&BKCFG.branch===(BRANCH&&BRANCH.key)&&S.mode==='booking'&&!bkOn()){S.mode='pickup';save()}
  const ids=Object.keys(S.cart).filter(k=>LK(k));
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
  const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
@@ -985,6 +987,7 @@ function cart(){
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);
   if(res.ok===false&&res.error==='booking_off'){toast('الحجز مش متاح دلوقتي — كلم الفرع على واتساب');return}
+  if(res.ok===false&&res.error==='item_not_bookable'){toast('الحجز للأصناف المخصصة للحجز بس — شيل الأصناف التانية أو اطلب طلب عادي');return}
   if(res.ok===false)toast('مش قادر أسجل الطلب دلوقتي — الفرع هيتابع معاك على واتساب');
   if(res.ok)clearCart();
   if(res.ok&&res.order&&res.order.kind==='booking'){go('order');return}

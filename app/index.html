@@ -275,6 +275,12 @@ main{position:relative;z-index:1}
 #pzredeem .pzretry{margin-top:10px;border:0;border-radius:12px;padding:11px 22px;background:#0b3b3d;color:#ffe9a8;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
 #pzredeem .pzcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:25px;letter-spacing:6px;color:#0b3b3d;background:#ffe9a8;border-radius:12px;padding:12px 10px;margin:6px 0;display:inline-block}
 .cartoff{background:#fff6e5;border:1.5px solid #f0d9a8;border-radius:14px;padding:12px 14px;margin:12px 0 4px;display:block}.cartoff b{display:block;font-size:14.5px;color:#7a5a10;margin-bottom:4px}.cartoff span{display:block;font-size:12px;line-height:1.65;color:#8a7440;font-weight:600}</style>
+<style>.depbox{margin-top:10px;background:#f7fbfa;border:1.5px solid rgba(11,74,79,.12);border-radius:14px;padding:12px}
+.depbox .dl{font-size:12px;font-weight:800;color:#6b8688}
+.depbox .dv{font-size:20px;font-weight:900;color:#0b4a4f;margin:2px 0 4px}
+.depbox .dvc{font-size:13px;font-weight:800}
+.depbox .dvn{font-size:11.5px;font-weight:700;color:#6b8688;margin-top:8px;text-align:center}
+.bkdep{color:#0b4a4f;font-weight:800}</style>
 </head>
 <body>
 <header class="top">
@@ -677,7 +683,7 @@ function createOrder(ph,payload,sig){
  return moRpc('mo_order_create',{p_branch:BRANCH.key,p_name:(S.name||'').trim(),p_phone:ph,p_addr:payload.addr,p_note:payload.note,p_items:payload.items,p_total:payload.total,p_items_text:payload.items_text,p_lat:payload.lat,p_lng:payload.lng,p_kind:payload.kind,p_pickup:payload.pickup,p_sched_at:payload.sched_at})
   .then(function(r){
    if(!r||!r.ok)return {ok:false,error:(r&&r.error)||'net',min_hours:(r&&r.min_hours)||null};
-   var o={order_id:r.order_id,token:r.token,status:'pending',sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at};
+   var o={order_id:r.order_id,token:r.token,status:'pending',sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at,dep_amount:(r.dep_amount!=null?r.dep_amount:null),dep_state:r.dep_state||null,vcash:r.vcash||'',wa:r.wa||''};
    ordSave(o);return {ok:true,order:o,created:true};
   });
 }
@@ -718,10 +724,15 @@ function paintOrder(o){
  const list=(o.items&&o.items.length?o.items:[]).map(function(x){return '<div class="line"><span class="q">'+x.qty+'</span><span>'+x.name+'</span><span class="pr">'+fmt((x.price||0)*x.qty)+' ج.م</span></div>'}).join('');
  const open=o.status==='pending';
  const done=(o.status==='delivered'||o.status==='cancelled');
+ const depN=(o.dep_amount!=null?+o.dep_amount:0);
  const bkCard=bk?('<div class="card dep" style="margin-top:12px">'+
    '<div style="font-weight:800;font-size:14.5px;margin-bottom:6px">'+(o.sched_at?'حجز — '+esc(bkWhenTxt(new Date(o.sched_at))):'حجز')+'</div>'+
    '<div>'+(o.pickup?'استلام من الفرع':'توصيل')+'</div>'+
-   '<div style="margin-top:6px">الدفع عند الاستلام</div>'+
+   (depN>0?('<div class="depbox"><div class="dl">العربون المطلوب</div><div class="dv"><bdi dir="ltr">'+fmt(depN)+'</bdi> ج.م</div>'+
+     '<div class="dvc">حوّل على فودافون كاش: <b><bdi dir="ltr">'+esc(o.vcash||'')+'</bdi></b></div>'+
+     '<button class="btn wa" id="odepwa">ابعت صورة التحويل على واتساب</button>'+
+     '<div class="dvn">'+(o.dep_state==='confirmed'?'الفرع أكد التحويل ✓':(o.dep_state==='transferred'?'مستني الفرع يأكد التحويل':'لسه مستنيين التحويل'))+'</div></div>')
+     :'<div style="margin-top:6px">الدفع عند الاستلام</div>')+
   '</div>'):'';
  $('#p-order').innerHTML=
   '<div class="card"><div class="num">'+ordNum(o)+'</div><div class="stt">'+st[0]+'</div>'+
@@ -731,7 +742,7 @@ function paintOrder(o){
   '<div class="card" style="margin-top:12px">'+list+'<div class="tot big"><span>الإجمالي</span><b><bdi dir="ltr">'+fmt(o.total||0)+'</bdi> ج.م</b></div></div>'+
   bkCard+
   (open&&!bk?'<div class="warn">طلبك متسجل عندنا. واتساب هيفتح برسالة جاهزة فيها رقم الطلب — <b>ابعت الرسالة للفرع</b> عشان يبدأ التجهيز. لو عدّلت السلة، ابعت تاني وهيتبعت كتعديل على نفس الطلب.</div>':'')+
-  (open&&bk?'<div class="warn">الحجز لسه مش متأكد — الفرع هيكلمك على واتساب ويأكد الحجز. والدفع عند الاستلام.</div>':'')+
+  (open&&bk?'<div class="warn">الحجز لسه مش متأكد — حوّل العربون على فودافون كاش وابعت صورة التحويل على واتساب، والفرع هيأكد الحجز.</div>':'')+
   (o.status==='booked'?'<div class="warn">الحجز مؤكد ✓ — الفرع هيفضل متابع معاك، وهيبدأ يجهز الحجز قبل الميعاد.</div>':'')+
   (o.status==='preparing'?'<div class="warn">الفرع قبل طلبك وبدأ يجهزه. بعد كده مفيش تعديل — لو محتاج حاجة كلم الفرع.</div>':'')+
   (o.status!=='delivered'&&o.status!=='cancelled'?'<button class="card pzcard" id="pzopen"><div class="grow"><div class="val">بازل كيكة السحاب</div><div class="sub">وإنت مستني الطلب — كل بازل تخلصه ياخد نقط</div></div><span class="pzpts">العب</span></button>':'')+
@@ -741,6 +752,7 @@ function paintOrder(o){
   '</div>'+
   (o.status==='delivered'?rateHTML(o):'')+
   '<div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
+ if($('#odepwa'))$('#odepwa').onclick=function(){location.href='https://wa.me/'+(o.wa||BRANCH.wa)+'?text='+encodeURIComponent(depWaText(o,depN))};
  if($('#owa'))$('#owa').onclick=function(){location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(waText(ordNum(o)))};
  if($('#oagain'))$('#oagain').onclick=function(){ordSave(null);go('home')};
  if($('#pzopen'))$('#pzopen').onclick=openPuzzle;
@@ -851,6 +863,19 @@ function waText(num){
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
+let BKCFG=null;
+function bkEnabled(){return !!(BKCFG&&BKCFG.enabled)}
+function bkDep(total){if(!BKCFG)return 0;if(BKCFG.dep_amt!=null)return Math.round(BKCFG.dep_amt*100)/100;if(BKCFG.dep_pct==null)return 0;return Math.round(total*BKCFG.dep_pct)/100}
+function bkCfgLoad(){if(!BRANCH||!BRANCH.key)return Promise.resolve(null);return moRpc('mo_booking_cfg',{p_branch:BRANCH.key}).then(function(r){BKCFG=(r&&r.ok)?r:null;return BKCFG}).catch(function(){return null})}
+function depWaText(o,dep){
+ var lines=['حجز رقم '+ordNum(o)];
+ if(dep>0)lines.push('العربون: '+fmt(dep)+' ج.م');
+ if(o.vcash)lines.push('التحويل على فودافون كاش: '+o.vcash);
+ if(o.sched_at)lines.push('ميعاد الحجز: '+bkWhenTxt(new Date(o.sched_at)));
+ if(o.items&&o.items.length)lines.push('الطلب: '+o.items.map(function(x){return x.name+' × '+x.qty}).join('، '));
+ lines.push('','مرفق صورة التحويل.');
+ return lines.join('\n');
+}
 function modeCard(){
  const m=S.mode;let bk='';
  if(m==='booking'){
@@ -859,14 +884,15 @@ function modeCard(){
     '<label><span>الساعة</span><input type="time" id="bt" value="'+esc(S.btime||'')+'"></label></div>'+
     '<div class="bkhow"><button type="button" data-how="pickup" class="'+(S.how==='pickup'?'on':'')+'">استلام من الفرع</button>'+
     '<button type="button" data-how="delivery" class="'+(S.how!=='pickup'?'on':'')+'">توصيل</button></div>'+
-    '<div class="bknote">أقرب ميعاد تقدر تحجز عليه بكرة. والدفع عند الاستلام.</div>'+
+    '<div class="bknote">أقرب ميعاد تقدر تحجز عليه بعد 24 ساعة.</div>'+
+    (bkEnabled()?'<div class="bknote bkdep">العربون: <b><bdi dir="ltr">'+fmt(bkDep(sub()))+'</bdi> ج.م</b> على فودافون كاش <b><bdi dir="ltr">'+esc(BKCFG.vcash)+'</bdi></b> — بعد الحجز تبعت صورة التحويل على واتساب.</div>':'')+
     (hasHours()?'<div class="bknote">مواعيد الفرع: '+hoursTxt()+'</div>':'')+
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
   '<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+
   '<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>'+
-  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>أقرب ميعاد بكرة</small></button>'+
+  (bkEnabled()?'<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>أقرب ميعاد بكرة</small></button>':'')+
   '</div>'+bk+'</div>';
 }
 function totalsHTML(){
@@ -886,6 +912,8 @@ function wireMode(){
  if($('#bt'))$('#bt').onchange=function(e){S.btime=e.target.value;save();cart()};
 }
 function cart(){
+ if(!BKCFG||BKCFG.branch!==(BRANCH&&BRANCH.key)){bkCfgLoad().then(function(){if(page==='cart')cart()})}
+ if(BKCFG&&BKCFG.branch===(BRANCH&&BRANCH.key)&&S.mode==='booking'&&!bkEnabled()){S.mode='pickup';save()}
  const ids=Object.keys(S.cart).filter(k=>LK(k));
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
  const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
@@ -956,8 +984,10 @@ function cart(){
   if(res.ok===false&&res.error==='bad_sched'){toast('اختار يوم وساعة الحجز');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);
+  if(res.ok===false&&res.error==='booking_off'){toast('الحجز مش متاح دلوقتي — كلم الفرع على واتساب');return}
   if(res.ok===false)toast('مش قادر أسجل الطلب دلوقتي — الفرع هيتابع معاك على واتساب');
   if(res.ok)clearCart();
+  if(res.ok&&res.order&&res.order.kind==='booking'){go('order');return}
   setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(txt)},res.ok?300:900);
  };
 }

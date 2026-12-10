@@ -189,6 +189,35 @@ async function hoursPanel(){
     };
   });
 }
+async function cartPanel(){
+  const el=$('#cart-card'); if(!el||!token)return;
+  let d=null; try{d=await moRpc('mo_cart_admin_list',{p_token:token})}catch(e){}
+  if(!d||d.ok===false){el.innerHTML='<div class="empty">مش قادر أجيب حالة السلة</div>';return}
+  const pill=function(c){return c?'<span class="pill off">مقفولة</span>':'<span class="pill on">مفتوحة</span>'};
+  let h='<div class="dbt">مفتاح البراند</div>'+
+   '<div class="drow"><div><b>السلة في كل الفروع</b><span>'+(d.brand_closed?'الطلب متوقف في البراند كله':'الطلب شغال في كل الفروع')+'</span></div>'+pill(d.brand_closed)+'
+   '<button class="mini-b" data-cart-brand="'+(d.brand_closed?'0':'1')+'">'+(d.brand_closed?'افتح البراند':'اقفل البراند')+'</button></div>';
+  h+='<div class="dbt">لكل فرع</div>';
+  h+=(d.branches||[]).map(function(b){
+    return '<div class="drow"><div><b>'+esc(b.name)+'</b><span>'+(b.closed?'الطلب متوقف':'الطلب شغال')+(d.brand_closed?' (البراند مقفول)':'')+'</span></div>'+pill(b.closed)+
+      '<button class="mini-b" data-cart-branch="'+esc(b.key)+'" data-cart-to="'+(b.cart_closed?'0':'1')+'">'+(b.cart_closed?'افتح الفرع':'اقفل الفرع')+'</button></div>';
+  }).join('');
+  el.innerHTML=h;
+  el.querySelectorAll('[data-cart-brand]').forEach(function(btn){btn.onclick=async function(){
+    const to=btn.getAttribute('data-cart-brand')==='1'; btn.disabled=true;
+    try{const r=await moRpc('mo_cart_set',{p_token:token,p_branch_key:null,p_closed:!to});
+      if(r&&r.ok){toastM(to?'السلة اتفتحت للبراند':'السلة اتقفلت للبراند');await cartPanel();return}
+      toastM('مش قادر أغيّر مفتاح البراند');
+    }catch(e){toastM('مش قادر أوصل للسيرفر')}
+    btn.disabled=false;}});
+  el.querySelectorAll('[data-cart-branch]').forEach(function(btn){btn.onclick=async function(){
+    const to=btn.getAttribute('data-cart-to')==='1'; btn.disabled=true;
+    try{const r=await moRpc('mo_cart_set',{p_token:token,p_branch_key:btn.getAttribute('data-cart-branch'),p_closed:!to});
+      if(r&&r.ok){toastM(to?'السلة اتفتحت للفرع':'السلة اتقفلت للفرع');await cartPanel();return}
+      toastM('مش قادر أغيّر مفتاح الفرع');
+    }catch(e){toastM('مش قادر أوصل للسيرفر')}
+    btn.disabled=false;}});
+}
 async function livePanels(){
   const lc=$('#live-card'), dc=$('#drv-card');
   if(!lc||!token)return;
@@ -249,6 +278,7 @@ async function livePanels(){
       '<div class="dout" id="dout-'+b.key+'"></div></div>';
   }
   dc.innerHTML=dhtml;
+  cartPanel();
   branchPanel();
   ratingsPanel();
   pzPanel();
@@ -660,6 +690,9 @@ td b{font-weight:800}
 .drow .mini-b{margin-inline-start:auto;background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;color:var(--teal);font-family:inherit;cursor:pointer}
 .drow .mini-b.danger{color:#a11;border-color:#e2b6b6}
 .drow.off{opacity:.62}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;margin:0 6px}
+.pill.on{background:#e7f6ec;color:#0b6b2f;border:1px solid #a9d9b6}
+.pill.off{background:#fdeaea;color:#a11;border:1px solid #e8b6b6}
 .drow .mini-b.go{color:#0b6b2f;border-color:#a9d9b6}
 .dedit{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 8px}
 .dedit input,.dedit select{border:1.5px solid var(--line);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12.5px;background:#fff;width:100%;min-width:0}
@@ -798,6 +831,7 @@ td b{font-weight:800}
     <div class="card" id="hrs-card"><div class="empty">—</div></div>
 
     <h2 class="h">الطيارين</h2>
+    <div class="card" id="cart-card"><div class="empty">—</div></div>
     <div class="card" id="drv-card"><div class="empty">—</div></div>
 
     <h2 class="h">تقرير اليوم</h2>

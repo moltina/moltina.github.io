@@ -242,7 +242,7 @@ function moRpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
    .then(r=>r.text().then(t=>{if(!r.ok){throw new Error(t)}return t?JSON.parse(t):null}));
 }
-function hLab(h){var ap=h<12?'ص':'م';var x=h%12;if(x===0)x=12;return x+' '+ap}
+function hLab(h){var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+' '+ap}
 async function hoursPanel(){
   const c=$('#hrs-card');if(!c||!token)return;
   let list=[];

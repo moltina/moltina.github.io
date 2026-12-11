@@ -470,7 +470,7 @@ function overnight(){return hasHours()&&BRANCH.close_h<BRANCH.open_h}
 function tailNow(){return overnight()&&cairoHour(new Date())<BRANCH.close_h}
 function bizDay(d){var day=cairoDay(d);if(overnight()&&cairoHour(d)<BRANCH.close_h)day=dayAdd(day,-1);return day}
 function bkMinDate(){return dayAdd(bizDay(new Date()),tailNow()?0:1)}
-function hourTxt(h){var ap=h<12?'الصبح':(h<18?'بعد الضهر':'بالليل');var x=h%12;if(x===0)x=12;return x+' '+ap}
+function hourTxt(h){var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+' '+ap}
 function hoursTxt(){return hasHours()?('من '+hourTxt(BRANCH.open_h)+' لـ '+hourTxt(BRANCH.close_h)):''}
 function inHours(d){if(!hasHours())return true;var o=BRANCH.open_h,c=BRANCH.close_h;if(o===c)return true;var h=cairoHour(d);return (o<c)?(h>=o&&h<c):(h>=o||h<c)}
 function bkWhen(){if(!S.bdate||!S.btime)return null;const d=new Date(S.bdate+'T'+S.btime);return isNaN(d.getTime())?null:d}

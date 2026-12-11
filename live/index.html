@@ -410,7 +410,7 @@ async function boot(){
   if(!timer)timer=setInterval(load,12000);
 }
 var BRHRS={};
-function hLab(h){var ap=h<12?'الصبح':(h<18?'بعد الضهر':'بالليل');var x=h%12;if(x===0)x=12;return x+' '+ap}
+function hLab(h){var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+' '+ap}
 function paintHours(){
   try{
     var el=document.getElementById('hrsline');if(!el)return;

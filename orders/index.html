@@ -988,6 +988,8 @@ body.standalone .no-standalone{display:none!important}
     </div>
     <div class="todaybar" id="todaybar"><span class="tb-l">النهاردة</span><span class="tb-i">—</span></div>
     <div class="stats">
+      <div class="stat"><div class="l">ضغطات فيسبوك</div><div class="v" id="s-fb">—</div><div class="s" id="s-fb2">النهاردة</div></div>
+      <div class="stat"><div class="l">ضغطات تيك توك</div><div class="v" id="s-tt">—</div><div class="s" id="s-tt2">النهاردة</div></div>
       <div class="stat"><div class="l">زيارات التطبيق</div><div class="v" id="s-visits">—</div><div class="s">من عداد الزيارات</div></div>
       <div class="stat"><div class="l">عدد الطلبات</div><div class="v" id="s-count">—</div><div class="s" id="s-all"></div></div>
       <div class="stat"><div class="l">عملاء مختلفين</div><div class="v" id="s-cust">—</div><div class="s">بالموبايل</div></div>
@@ -1578,6 +1580,16 @@ async function doLogin(ev){
   }
 }
 async function load(){
+  rpc('social_stats',{p_token:token,p_days:30}).then(function(d){
+    if(!d||d.ok===false)return;
+    var t=d.today||{},a=d.d7||{},b=d.d30||{};
+    var f=document.getElementById('s-fb'),f2=document.getElementById('s-fb2');
+    if(f)f.textContent=fmt(t.fb||0);
+    if(f2)f2.textContent='٧ أيام: '+fmt(a.fb||0)+' · ٣٠ يوم: '+fmt(b.fb||0);
+    var q=document.getElementById('s-tt'),q2=document.getElementById('s-tt2');
+    if(q)q.textContent=fmt(t.tt||0);
+    if(q2)q2.textContent='٧ أيام: '+fmt(a.tt||0)+' · ٣٠ يوم: '+fmt(b.tt||0);
+  }).catch(function(){});
   if(!token){showLogin();return}
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   $('#upd').textContent='بيحدّث…';

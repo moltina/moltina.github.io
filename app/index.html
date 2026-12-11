@@ -354,7 +354,7 @@ function moApply(d){
  const secs=[];
  d.sections.forEach(function(sec){
   const rows=sec.rows||[];if(!rows.length)return;
-  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon,!!r.bk]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
+  secs.push({id:sec.id,title:sec.title,items:moMergeSizes(rows.map(function(r){var a=[r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon,!!r.bk,!!r.ph];a.db=r.id;return a})),wt:WSEC.indexOf(moShort(sec.id))>-1});
  });
  if(!secs.length)return false;
  SECTIONS=secs;
@@ -432,7 +432,28 @@ function clearCart(){S.cart={};S.carts=S.carts||{};S.carts[BRANCH.key]={};save()
 function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>{var it=LK(k);return a+((it&&!it.soon)?it.price*v:0)},0)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const ci=LK(id);if(ci&&ci.soon){toast('الصنف ده قريبًا — مش متاح للطلب لسه');return}const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
+
+function moMergeSizes(rows){
+  var out=[],map={};
+  rows.forEach(function(it){
+    var nm=it[0]||'',m=/^(.*?)\s*—\s*(ربع|نصف|كيلو)\s*$/.exec(nm);
+    if(!m){out.push(it);return}
+    var base=m[1].trim(),size=m[2],g=map[base];
+    if(!g){g={mrg:true,name:base,sizes:[],db:it.db,ph:!!it[4],bk:!!it[3],soon:!!it[2]};map[base]=g;out.push(g)}
+    g.sizes.push({label:size,price:it[1],db:it.db});
+    g.ph=g.ph||!!it[4];
+  });
+  out.forEach(function(g){if(g.mrg){var ord={ربع:0,'نصف':1,'كيلو':2};g.sizes.sort(function(a,b){return ord[a.label]-ord[b.label]})}});
+  return out;
+}
+
 function itemHTML(it){
+ if(it&&it.mrg){
+   var pid=it.db||'';
+   var imgs=(typeof PHOTOS!=='undefined'&&PHOTOS[pid])?('<img class="ph" data-ph="'+pid+'" alt="" src="'+(PHOTO_URL[pid]||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7')+'">'):'';
+   var btns=it.sizes.map(function(z){var n=S.cart[z.db]||0;return '<button class="wb'+(n?' on':'')+'" data-d="1" data-id="'+z.db+'"><b>'+z.label+'</b><span>'+fmt(z.price)+' ج.م</span>'+(n?'<i>'+n+'</i>':'')+'</button>'}).join('');
+   return '<div class="item wt" data-img="'+esc(pid)+'"><div class="top">'+imgs+'<span class="nm">'+esc(it.name)+'</span><span class="pr">'+(it.sizes.length?fmt(it.sizes[it.sizes.length-1].price)+'<small>ج.م / كيلو</small>':'')+'</span></div><div class="wrow">'+btns+'</div></div>';
+ }
  if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt" data-img="${it.id}"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
  const n=S.cart[it.id]||0;
  if(it.soon)return `<div class="item soon" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr"></span><span class="sbadge">قريبًا</span></div>`;

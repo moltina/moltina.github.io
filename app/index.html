@@ -1391,5 +1391,52 @@ addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','
 }catch(e){}})();
 </script>
 <!--VISITS-END-->
+
+<script>
+(function(){
+  var KEY='mo-branch-chosen';
+  function chosen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+  function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
+  function picker(first){
+    try{
+      openB();
+      if(first){
+        var t=document.getElementById('zt'),z=document.getElementById('zs');
+        if(t)t.textContent='اختار فرعك الأول';
+        if(z)z.textContent='الأسعار والتوصيل بيختلفوا من فرع لفرع — اختار الفرع اللي هتستلم منه أو توصلك منه.';
+      }
+    }catch(e){}
+  }
+  document.addEventListener('click',function(ev){
+    var t=ev.target;
+    if(t&&t.closest){
+      var row=t.closest('#zlist [data-b]');
+      if(row){mark();var z=document.getElementById('zt');if(z)z.textContent='اختار الفرع';var s=document.getElementById('zs');if(s)s.textContent='';}
+    }
+  },true);
+  function guard(){
+    var cart=document.getElementById('p-cart');
+    if(!cart)return;
+    var old=document.getElementById('brguard');
+    if(chosen()){if(old)old.remove();return}
+    if(old)return;
+    var d=document.createElement('div');d.id='brguard';
+    d.style.cssText='margin:12px 14px;padding:14px;border-radius:14px;background:#fff3cd;border:1.5px solid #e0b400;font-weight:800;color:#5a4300;line-height:1.7';
+    d.innerHTML='<div>لسه مختارتش فرعك — الطلب مش هيتحسب من غير فرع.</div><button id="brguardbtn" style="margin-top:8px;background:#0b4a4f;color:#fff;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;min-height:46px">اختار فرعك</button>';
+    cart.insertBefore(d,cart.firstChild);
+    var b=document.getElementById('brguardbtn');
+    if(b)b.onclick=function(){picker(false)};
+  }
+  var obs=new MutationObserver(function(){guard()});
+  window.addEventListener('load',function(){
+    setTimeout(function(){
+      if(!chosen())picker(true);
+      guard();
+      var main=document.querySelector('main');if(main)obs.observe(main,{childList:true,subtree:true});
+    },700);
+  });
+  document.addEventListener('click',function(ev){var t=ev.target;if(t&&t.closest&&t.closest('#nav button,[data-go],.bpill'))setTimeout(guard,120)},true);
+})();
+</script>
 </body>
                                      </html>

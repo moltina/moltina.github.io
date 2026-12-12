@@ -465,14 +465,18 @@ function bkLocal(d){const p=function(n){return String(n).padStart(2,'0')};return
 function cairoDay(d){try{return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}catch(e){return bkLocal(d)}}
 function cairoHour(d){try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:false}).format(d).slice(0,2)}catch(e){return d.getHours()}}
 function dayAdd(day,n){var t=day.split('-').map(Number);var x=new Date(Date.UTC(t[0],t[1]-1,t[2]));x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-function hasHours(){return !!(BRANCH&&BRANCH.open_h!=null&&BRANCH.close_h!=null)}
-function overnight(){return hasHours()&&BRANCH.close_h<BRANCH.open_h}
-function tailNow(){return overnight()&&cairoHour(new Date())<BRANCH.close_h}
-function bizDay(d){var day=cairoDay(d);if(overnight()&&cairoHour(d)<BRANCH.close_h)day=dayAdd(day,-1);return day}
+function effOpen(){var b=BRANCH||{};return b.open_min!=null?+b.open_min:(b.open_h!=null?(+b.open_h)*60:null)}
+function effClose(){var b=BRANCH||{};return b.close_min!=null?+b.close_min:(b.close_h!=null?(+b.close_h)*60:null)}
+function hasHours(){return effOpen()!=null&&effClose()!=null}
+function overnight(){return hasHours()&&effClose()<effOpen()}
+function cairoMin(d){try{var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).split(':');return (+p[0])*60+(+p[1])}catch(e){return d.getHours()*60+d.getMinutes()}}
+function tailNow(){return overnight()&&cairoMin(new Date())<effClose()}
+function bizDay(d){var day=cairoDay(d);if(overnight()&&cairoMin(d)<effClose())day=dayAdd(day,-1);return day}
 function bkMinDate(){return dayAdd(bizDay(new Date()),tailNow()?0:1)}
-function hourTxt(h){var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+' '+ap}
-function hoursTxt(){return hasHours()?('من '+hourTxt(BRANCH.open_h)+' لـ '+hourTxt(BRANCH.close_h)):''}
-function inHours(d){if(!hasHours())return true;var o=BRANCH.open_h,c=BRANCH.close_h;if(o===c)return true;var h=cairoHour(d);return (o<c)?(h>=o&&h<c):(h>=o||h<c)}
+function minTxt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+(mm?':'+String(mm).padStart(2,'0'):'')+' '+ap}
+function hourTxt(h){return minTxt(h*60)}
+function hoursTxt(){return hasHours()?('من '+minTxt(effOpen())+' لـ '+minTxt(effClose())):''}
+function inHours(d){if(!hasHours())return true;var o=effOpen(),c=effClose();if(o===c)return true;var m=cairoMin(d);return (o<c)?(m>=o&&m<c):(m>=o||m<c)}
 function bkWhen(){if(!S.bdate||!S.btime)return null;const d=new Date(S.bdate+'T'+S.btime);return isNaN(d.getTime())?null:d}
 function bkWhenTxt(d){try{return d.toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return d.toISOString()}}
 function feeNow(){if(!delivOn())return 0;return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
@@ -564,16 +568,32 @@ function normPhone(v){
 
 var CART_BRAND_CLOSED=false;
 try{CART_BRAND_CLOSED=localStorage.getItem('mol-cartb')==='1'}catch(e){}
+var HRS=null,HRSBUSY=false;
 function cartClosed(){return !!(CART_BRAND_CLOSED||(BRANCH&&BRANCH.cart_closed===true))}
+function hoursClosedNow(){return hasHours()&&!inHours(new Date())}
+function hoursClosed(){return (HRS&&HRS.at&&(Date.now()-HRS.at)<180000)?!!HRS.hours_closed:hoursClosedNow()}
+function hoursClosedMsg(){var t=hoursTxt();return t?('مواعيد الطلبات '+t+' — دلوقتي الطلبات مقفولة، وهنفتح تاني الساعة '+minTxt(effOpen())):'الطلب متوقف مؤقتًا دلوقتي'}
 async function cartStateFresh(){
+ if(HRSBUSY)return (HRS&&HRS.closed)?HRS:false;
+ HRSBUSY=true;
  try{
   var base=(window.ORD&&window.ORD.api||'').replace(/\/mo_orders$/,'');
-  if(!base||!BRANCH)return cartClosed();
+  if(!base||!BRANCH){HRSBUSY=false;return cartClosed()?{closed:true,reason:'manual'}:false}
   var r=await fetch(base+'/rpc/mo_cart_state',{method:'POST',headers:{'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':'application/json'},body:JSON.stringify({p_branch:BRANCH.key}),cache:'no-store'});
   var j=await r.json();
-  if(j&&j.ok){CART_BRAND_CLOSED=!!j.brand_closed;BRANCH.cart_closed=!!j.branch_closed;try{localStorage.setItem('mol-cartb',CART_BRAND_CLOSED?'1':'0')}catch(e){};if(page==='cart')cart();return !!j.closed}
+  if(j&&j.ok){
+   CART_BRAND_CLOSED=!!j.brand_closed;BRANCH.cart_closed=!!j.branch_closed;
+   try{localStorage.setItem('mol-cartb',CART_BRAND_CLOSED?'1':'0')}catch(e){}
+   if(j.open_min!=null)BRANCH.open_min=+j.open_min;
+   if(j.close_min!=null)BRANCH.close_min=+j.close_min;
+   j.at=Date.now();HRS=j;
+   if(page==='cart')cart();
+   HRSBUSY=false;
+   return j.closed?j:false;
+  }
  }catch(e){}
- return cartClosed();
+ HRSBUSY=false;
+ return cartClosed()?{closed:true,reason:'manual'}:false;
 }
 function moBrApply(list){
  if(!list||!list.length)return false;
@@ -589,12 +609,14 @@ function moBrApply(list){
   if(b.free_over!==null&&b.free_over!==undefined)t.freeOver=Number(b.free_over);
   t.open_h=(b.open_h==null?null:Number(b.open_h));
   t.close_h=(b.close_h==null?null:Number(b.close_h));
+  t.open_min=(b.open_min==null?null:Number(b.open_min));
+  t.close_min=(b.close_min==null?null:Number(b.close_min));
   t.cart_closed=(b.cart_closed===true);
  });
  var me=BRANCHES[BRANCH.key];
  if(me){
   BRANCH.wa=me.wa;BRANCH.sub=me.sub;BRANCH.phones=me.phones;
-  BRANCH.zones=me.zones;BRANCH.freeOver=me.freeOver;BRANCH.open_h=me.open_h;BRANCH.close_h=me.close_h;BRANCH.cart_closed=me.cart_closed;
+  BRANCH.zones=me.zones;BRANCH.freeOver=me.freeOver;BRANCH.open_h=me.open_h;BRANCH.close_h=me.close_h;BRANCH.open_min=me.open_min;BRANCH.close_min=me.close_min;BRANCH.cart_closed=me.cart_closed;
   try{ZONES=BRANCH.zones||[];FREE_OVER=BRANCH.freeOver===undefined?null:BRANCH.freeOver}catch(e){}
  }
  return any;
@@ -949,6 +971,7 @@ function wireMode(){
  if($('#bt'))$('#bt').onchange=function(e){S.btime=e.target.value;save();cart()};
 }
 function cart(){
+ if(!HRS||!HRS.at||(Date.now()-HRS.at)>180000){cartStateFresh()}
  if(!BKCFG||BKCFG.branch!==(BRANCH&&BRANCH.key)){bkCfgLoad().then(function(){if(page==='cart')cart()})}
  if(BKCFG&&BKCFG.branch===(BRANCH&&BRANCH.key)&&S.mode==='booking'&&!bkOn()){S.mode='pickup';save()}
  const ids=Object.keys(S.cart).filter(k=>LK(k));
@@ -975,10 +998,10 @@ function cart(){
   <div class="tot"><span>المجموع</span><b><bdi dir="ltr">${fmt(sub())}</bdi> ج.م</b></div>
   ${totalsHTML()}
  </div>
- ${cartClosed()?`<div class="cartoff"><b>الطلب متوقف مؤقتًا</b><span>السلة مقفولة دلوقتي على ${BRANCH.name}. تقدر تتصفح المنيو عادي، وأول ما تتفتح هتقدر تطلب.</span></div>`:''}
+ ${hoursClosed()?`<div class="cartoff"><b>الطلبات مقفولة دلوقتي</b><span>مواعيد الطلبات على ${BRANCH.name}: ${hoursTxt()} — هنفتح تاني الساعة ${minTxt(effOpen())}. تقدر تتصفح المنيو وتجهّز سلتك.</span></div>`:(cartClosed()?`<div class="cartoff"><b>الطلب متوقف مؤقتًا</b><span>السلة مقفولة دلوقتي على ${BRANCH.name}. تقدر تتصفح المنيو عادي، وأول ما تتفتح هتقدر تطلب.</span></div>`:'')}
  <div style="margin-top:14px"><button class="btn wa" id="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.2L2 22l4.9-1.3A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-2.9.8.8-2.8-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.700-3.200c-.3-.5.3-.5.8-1.500.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.200.7.5-.1 1.600-.7 1.800-1.300s.2-1.100.2-1.300-.2-.2-.5-.4z"/></svg>ابعت الطلب على واتساب</button>
  <div class="hint">${(dl&&delivOn()&&fee===null)?'اختار منطقة التوصيل الأول':(isBooking()?'هيتفتح واتساب برسالة الحجز جاهزة — ابعتاها للفرع':'هيتفتح واتساب والطلب مكتوب جاهز')}</div></div>`;
- if(cartClosed()&&$('#send')){$('#send').textContent='الطلب متوقف مؤقتًا';$('#send').disabled=true;$('#send').style.opacity='.55'}
+ if((cartClosed()||hoursClosed())&&$('#send')){$('#send').textContent=hoursClosed()?('مقفول دلوقتي — يفتح '+minTxt(effOpen())):'الطلب متوقف مؤقتًا';$('#send').disabled=true;$('#send').style.opacity='.55'}
  if($('#cz'))$('#cz').onclick=openZ;
  wireMode();
  $('#fn').oninput=e=>{S.name=e.target.value;save()};$('#fp').oninput=e=>{S.phone=e.target.value;save()};$('#fa').oninput=e=>{S.addr=e.target.value;save()};
@@ -1032,12 +1055,13 @@ if($('#gloc'))$('#gloc').onclick=async function(){
   },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 };$('#fo').oninput=e=>{S.note=e.target.value;save()};
  $('#send').onclick=async()=>{
-  if(await cartStateFresh()){toast('الطلب متوقف مؤقتًا — السلة مقفولة دلوقتي');return}
+  var stc=await cartStateFresh();
+  if(stc){if((stc.reason==='hours')||(!stc.reason&&hoursClosed())){toast(hoursClosedMsg())}else{toast('الطلب متوقف مؤقتًا — السلة مقفولة دلوقتي')}return}
   if(delivOn()&&ZONES.length&&S.zone===null){openZ();toast('اختار منطقة التوصيل');return}
   if(isBooking()){
    const w=bkWhen();
    if(!w){toast('اختار يوم وساعة الحجز');return}
-   if(cairoDay(w)<bkMinDate()&&!(tailNow()&&cairoHour(w)<BRANCH.close_h)){toast('أقرب ميعاد تحجز عليه بكرة');return}
+   if(cairoDay(w)<bkMinDate()&&!(tailNow()&&cairoMin(w)<effClose())){toast('أقرب ميعاد تحجز عليه بكرة');return}
    if(!inHours(w)){toast('الفرع بيستقبل الحجوزات '+hoursTxt());return}
   }
   const ph=normPhone(S.phone);
@@ -1052,6 +1076,7 @@ if($('#gloc'))$('#gloc').onclick=async function(){
   if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
   if(res.ok===false&&res.error==='too_soon'){toast('أقرب ميعاد تحجز عليه بكرة');return}
+  if(res.ok===false&&res.error==='cart_closed'&&res.reason==='hours'){toast(hoursClosedMsg());cartStateFresh();return}
   if(res.ok===false&&res.error==='cart_closed'){toast('الطلب متوقف مؤقتًا — السلة مقفولة دلوقتي');cartStateFresh();return}
   if(res.ok===false&&res.error==='closed'){toast('الفرع بيستقبل الحجوزات '+hoursTxt());return}
   if(res.ok===false&&res.error==='bad_sched'){toast('اختار يوم وساعة الحجز');return}

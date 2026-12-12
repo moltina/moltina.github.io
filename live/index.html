@@ -410,16 +410,18 @@ async function boot(){
   if(!timer)timer=setInterval(load,12000);
 }
 var BRHRS={};
-function hLab(h){var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+' '+ap}
+function hLab(h){return minLab(h*60)}
+function minLab(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+(mm?':'+String(mm).padStart(2,'0'):'')+' '+ap}
 function paintHours(){
   try{
     var el=document.getElementById('hrsline');if(!el)return;
     var me=BRHRS[branch];
-    if(!me||me.open_h==null||me.close_h==null){el.style.display='none';return}
-    var now=0;try{now=parseInt(new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour:'numeric',hour12:false}),10)||0}catch(e){now=new Date().getHours()}
-    var o=+me.open_h,c=+me.close_h;
+    var o=me?(me.open_min!=null?+me.open_min:(me.open_h!=null?(+me.open_h)*60:null)):null;
+    var c=me?(me.close_min!=null?+me.close_min:(me.close_h!=null?(+me.close_h)*60:null)):null;
+    if(o==null||c==null){el.style.display='none';return}
+    var now=0;try{var tp=new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).split(':');now=(+tp[0])*60+(+tp[1])}catch(e){now=new Date().getHours()*60+new Date().getMinutes()}
     var open=(o===c)?true:((o<c)?(now>=o&&now<c):(now>=o||now<c));
-    el.textContent=(open?'شغالين دلوقتي · ':'مقفول دلوقتي · ')+'المواعيد من '+hLab(o)+' لـ '+hLab(c);
+    el.textContent=(open?'شغالين دلوقتي · ':'مقفول دلوقتي · ')+'المواعيد من '+minLab(o)+' لـ '+minLab(c);
     el.style.display='block';
   }catch(e){}
 }
@@ -428,7 +430,7 @@ function loadHours(){
     fetch(SB+'/rest/v1/rpc/mo_branches_public',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
       .then(function(r){return r.json()}).then(function(j){
         var list=(j&&j.branches)||[];BRHRS={};
-        list.forEach(function(b){BRHRS[b.key]={open_h:b.open_h,close_h:b.close_h}});
+        list.forEach(function(b){BRHRS[b.key]={open_h:b.open_h,close_h:b.close_h,open_min:b.open_min,close_min:b.close_min}});
         paintHours();
       }).catch(function(){});
   }catch(e){}

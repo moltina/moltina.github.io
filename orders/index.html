@@ -242,31 +242,37 @@ function moRpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
    .then(r=>r.text().then(t=>{if(!r.ok){throw new Error(t)}return t?JSON.parse(t):null}));
 }
-function hLab(h){var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+' '+ap}
+function hLab(h){return minLab(h*60)}
+function minLab(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;var ap=(h<5||h>=18)?'بالليل':(h<12?'الصبح':'بعد الضهر');var x=h%12;if(x===0)x=12;return x+(mm?':'+String(mm).padStart(2,'0'):'')+' '+ap}
 async function hoursPanel(){
   const c=$('#hrs-card');if(!c||!token)return;
   let list=[];
   try{const r=await moRpc('mo_branch_hours_list',{p_token:token});list=(r&&r.branches)||[]}catch(e){}
   if(!list.length){c.innerHTML='<div class="empty">—</div>';return}
-  const sel=(v)=>'<option value="">—</option>'+Array.from({length:24},(_,i)=>'<option value="'+i+'"'+(v===i?' selected':'')+'>'+hLab(i)+'</option>').join('');
+  const selH=(v)=>'<option value="">—</option>'+Array.from({length:24},(_,i)=>'<option value="'+i+'"'+(v!=null&&Math.floor(v/60)===i?' selected':'')+'>'+hLab(i)+'</option>').join('');
+  const selM=(v)=>'<option value="0">00</option>'+[15,30,45].map(m=>'<option value="'+m+'"'+(v!=null&&(v%60)===m?' selected':'')+'>'+String(m).padStart(2,'0')+'</option>').join('');
   const st='width:100%;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;padding:7px 8px;font:inherit;font-size:13px;background:#fff;color:var(--ink)';
   c.innerHTML=list.map(b=>'<div class="hrrow" data-k="'+esc(b.key)+'" style="border-bottom:1px solid var(--line);padding:10px 0">'+
     '<div style="font-weight:800;color:var(--teal);font-size:13.5px;margin-bottom:6px">'+esc(b.name||b.key)+
-      (b.open_h==null?' <span style="font-weight:600;color:var(--muted);font-size:11.5px">(مفيش مواعيد — الحجز مفتوح)</span>':'')+'</div>'+
+      (b.open_min==null?' <span style="font-weight:600;color:var(--muted);font-size:11.5px">(مفيش مواعيد — الطلبات مفتوحة ٢٤ ساعة)</span>':' <span style="font-weight:600;color:var(--muted);font-size:11.5px">'+minLab(b.open_min)+' ← '+minLab(b.close_min)+'</span>')+'</div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;font-size:11.5px;font-weight:800;color:#6b8688">'+
-      '<label style="flex:1 1 100px">يفتح<select class="oh" style="'+st+'">'+sel(b.open_h)+'</select></label>'+
-      '<label style="flex:1 1 100px">يقفل<select class="ch" style="'+st+'">'+sel(b.close_h)+'</select></label>'+
+      '<label style="flex:1 1 100px">يفتح<div style="display:flex;gap:4px"><select class="oh" style="'+st+'">'+selH(b.open_min)+'</select><select class="om" style="flex:0 0 62px;'+st+'">'+selM(b.open_min)+'</select></div></label>'+
+      '<label style="flex:1 1 100px">يقفل<div style="display:flex;gap:4px"><select class="ch" style="'+st+'">'+selH(b.close_min)+'</select><select class="cm" style="flex:0 0 62px;'+st+'">'+selM(b.close_min)+'</select></div></label>'+
       '<button class="mini-b sv">حفظ</button>'+
     '</div></div>').join('');
   c.querySelectorAll('.hrrow').forEach(row=>{
     const btn=row.querySelector('.sv');
     btn.onclick=async()=>{
       const k=row.getAttribute('data-k');
-      const ov=row.querySelector('.oh').value, cv=row.querySelector('.ch').value;
-      if((ov==='')!==(cv==='')){toastM('حدد اليفتح واليقفل مع بعض، أو سيبهم فاضيين');return}
+      const oh=row.querySelector('.oh').value, om=row.querySelector('.om').value;
+      const ch=row.querySelector('.ch').value, cm=row.querySelector('.cm').value;
+      if((oh==='')!==(ch==='')){toastM('حدد اليفتح واليقفل مع بعض، أو سيبهم فاضيين');return}
+      const ov=oh===''?null:Number(oh)*60+(om===''?0:Number(om));
+      const cv=ch===''?null:Number(ch)*60+(cm===''?0:Number(cm));
+      if(ov!=null&&ov===cv){toastM('وقت الفتح لازم يختلف عن وقت القفل');return}
       btn.disabled=true;
       try{
-        const r=await moRpc('mo_branch_hours_save',{p_token:token,p_key:k,p_open:ov===''?null:Number(ov),p_close:cv===''?null:Number(cv)});
+        const r=await moRpc('mo_branch_hours_save2',{p_token:token,p_key:k,p_open_min:ov,p_close_min:cv});
         if(r&&r.ok){toastM('اتحفظ');await hoursPanel();return}
         toastM('مش قادر أحفظ، جرب تاني');
       }catch(e){toastM('مش قادر أوصل للسيرفر')}

@@ -1684,7 +1684,7 @@ loadVisits();
 setInterval(loadVisits,60000);
 
 /* ================= منيو الأصناف والصور ================= */
-var MBR='obour', MDATA=null, MTH={};
+var MBR='obour', MDATA=null, MTH={}, MPROMO=true;
 PhotoKit.init({supa:SB,key:KEY,prefix:'mo_'});
 try{PhotoKit.wireViewer()}catch(e){}
 function mEsc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -1739,7 +1739,9 @@ async function mLoad(br){
       if(d&&(d.error==='unauthorized'||d.error==='auth')){token='';sessionStorage.removeItem('mol-dash');try{localStorage.removeItem('mol-dash')}catch(e){};showLogin('الجلسة خلصت، ادخل تاني.');return}
       $('#mupd').textContent='مش قادر يجيب المنيو';return;
     }
-    MDATA=d;mRender();
+    MDATA=d;
+    try{var pr=await rpc('mo_promo',{p_branch:MBR});if(pr&&pr.ok!==false)MPROMO=(pr.on!==false)}catch(e){}
+    mRender();
     $('#mupd').textContent='آخر تحديث '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
   }catch(e){$('#mupd').textContent='مش قادر يجيب المنيو'}
 }
@@ -1756,7 +1758,10 @@ function mRender(){
         '<button class="mini-b" data-mact="sec-add" data-sec="'+mEsc(sec.id)+'">+ صنف</button>'+
       '</div><div>'+rows+'</div></div>';
   }).join('');
-  $('#msections').innerHTML=html||'<div class="note">مفيش أقسام لسه</div>';
+  var promo='<div class="card" id="promocard"><div class="sech"><b style="font-size:14px">كارت «جديد في مولتينا» في الرئيسية</b>'+
+    '<button class="sw'+(MPROMO?' on':'')+'" data-mact="promo"><i></i>'+(MPROMO?'ظاهر':'متشال')+'</button></div>'+
+    '<div class="note" style="font-size:12.5px;line-height:1.75">'+(MPROMO?'الكارت ظاهر فوق قايمة الأصناف في الرئيسية.':'الكارت متشال من الرئيسية — الأصناف زي ما هي في أقسامها وبتتطلب عادي.')+'</div></div>';
+  $('#msections').innerHTML=promo+(html||'<div class="note">مفيش أقسام لسه</div>');
   mThumbs();
 }
 function mRow(it,sec){
@@ -1791,6 +1796,12 @@ async function mThumbs(){
 async function mAct(el){
   var act=el.dataset.mact, id=el.dataset.item, sec=el.dataset.sec;
   try{
+    if(act==='promo'){
+      var want=!MPROMO;
+      await rpc('mo_promo_set',{p_token:token,p_branch:MBR,p_on:want});
+      toastM(want?'الكارت ظهر في الرئيسية':'الكارت اتشال — الأصناف زي ما هي');
+      mLoad(MBR);return;
+    }
     if(act==='sec-save'){
       var card=el.closest('.card[data-sec]'), t=card.querySelector('input[data-f="title"]').value.trim();
       if(!t){toastM('اكتب اسم القسم');return}

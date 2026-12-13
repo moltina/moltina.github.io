@@ -778,7 +778,8 @@ function paint(){
     btn='<button id="pushon" style="margin-top:8px;background:linear-gradient(180deg,#9eeef1,#65d8dd);color:#082a2b;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;min-height:48px">تفعيل الإشعارات</button>';
   }
   d.innerHTML='<div>'+msg+'</div>'+btn;
-  var on=document.getElementById('pushon');if(on)on.onclick=function(){on.disabled=true;on.textContent='بيفعّل…';enable().then(function(ok){paint()}).catch(function(e){on.disabled=false;on.textContent='تفعيل الإشعارات';alert('مش قادر أفعّل الإشعارات: '+(e&&e.message||e))})};
+  setTimeout(function(){try{if(Notification.permission!=='granted')return;checkSaved().then(function(ok){if(ok)return;enable().then(function(){paint()}).catch(function(){})})}catch(e){}},600);
+var on=document.getElementById('pushon');if(on)on.onclick=function(){on.disabled=true;on.textContent='بيفعّل…';enable().then(function(ok){paint()}).catch(function(e){on.disabled=false;on.textContent='تفعيل الإشعارات';alert('مش قادر أفعّل الإشعارات: '+(e&&e.message||e))})};
   var t=document.getElementById('pushtest');if(t)t.onclick=function(){t.disabled=true;t.textContent='بيبعت…';selftest().then(function(r){t.disabled=false;t.textContent='جرّب إشعار دلوقتي';if(!r||!r.ok)alert('الإرسال رجع: '+JSON.stringify(r))}).catch(function(e){t.disabled=false;t.textContent='جرّب إشعار دلوقتي';alert('مش قادر أبعت: '+(e&&e.message||e))})};
 }
 

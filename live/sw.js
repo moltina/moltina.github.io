@@ -35,3 +35,16 @@ self.addEventListener('notificationclick',function(e){
     return self.clients.openWindow(u);
   }));
 });
+
+/* re-subscribe automatically when the browser rotates or drops the subscription */
+function __b64u(b){var p='='.repeat((4-b.length%4)%4);var s=(b+p).replace(/-/g,'+').replace(/_/g,'/');var r=atob(s);var o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+self.addEventListener('pushsubscriptionchange',function(e){
+  e.waitUntil((async function(){
+    try{
+      var sub=e.newSubscription||await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:__b64u('BN948ujE-LB7uqvxAtSnBXNA1iVJBmGH5WC63EqN3UlraW108kWPzbSFevls_Ic_trNOWgst-zE5ozI4qV1kT5E')});
+      var j=sub.toJSON();
+      await fetch('https://relahnsildfjzbpqkhic.supabase.co/rest/v1/push_subs',{method:'POST',headers:{'apikey':'sb_publishable_67ROcEbsZRu26kSGaVr6Kg_y3KWAm7q','Authorization':'Bearer sb_publishable_67ROcEbsZRu26kSGaVr6Kg_y3KWAm7q','Content-Type':'application/json','Prefer':'return=minimal'},
+        body:JSON.stringify([{brand:'moltina',branch:'',kind:'branch',endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:(self.navigator.userAgent||'').slice(0,180),updated_at:new Date().toISOString()}])});
+    }catch(err){}
+  })());
+});

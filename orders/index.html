@@ -2021,10 +2021,10 @@ function paint(){
     msg='<b>إشعارات الجهاز مفعّلة ✓</b><br>أي طلب أو حجز جديد هيظهر كإشعار نظام بصوت فوق أي أبلكيشن تاني.';
     btn='<button id="pushtest" style="margin-top:8px;background:#f3f7f7;border:1.5px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;min-height:48px">جرّب إشعار دلوقتي</button>';
     /* اتأكد إن الاشتراك متسجل فعلاً — الإذن لوحده مش كفاية */
-    setTimeout(function(){checkSaved().then(function(ok){ if(ok)return; ensure().then(function(){paint()}).catch(function(){ var d2=document.getElementById('pushcard'); if(!d2)return;
+    setTimeout(function(){checkSaved().then(function(ok){ if(ok)return; repair().then(function(ok){ if(ok){paint();return;} var d2=document.getElementById('pushcard'); if(!d2)return;
       d2.innerHTML='<div><b>الإشعارات محتاجة تفعيل تاني على الجهاز ده.</b><br>الصلاحية موجودة بس الاشتراك مش متسجل عند السيرفر، فالإشعار مش هيوصل. اضغط الزرار يظبطه.</div>'+
       '<button id="pushfix" style="margin-top:8px;background:linear-gradient(180deg,#9eeef1,#65d8dd);color:#082a2b;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;min-height:48px">ظبّط الإشعارات</button>';
-      var f=document.getElementById('pushfix'); if(f)f.onclick=function(){f.disabled=true;f.textContent='بيظبط…';ensure().then(function(){paint()}).catch(function(e){f.disabled=false;f.textContent='ظبّط الإشعارات';alert('مش قادر أظبط الإشعارات: '+(e&&e.message||e))})};
+      var f=document.getElementById('pushfix'); if(f)f.onclick=function(){f.disabled=true;f.textContent='بيظبط…';ensure().then(function(){paint()}).catch(function(e){f.disabled=false;f.textContent='ظبّط الإشعارات';alert('مش قادر أظبط الإشعارات')})};
     })}).catch(function(){})},400);
   }else{
     msg='<b>فعّل إشعارات الجهاز</b><br>عشان يوصلك صوت ورسالة على الآيباد أول ما يدخل طلب أو حجز جديد، حتى لو الداشبورد مقفولة.';
@@ -2054,6 +2054,15 @@ async function checkSaved(){
     await saveSub(sub);
     return true;
   }catch(e){return false}
+}
+
+async function repair(){
+  try{
+    var r=await reg();
+    var sub=await r.pushManager.getSubscription();
+    if(sub){ await saveSub(sub); return true; }
+    await ensure(); return true;
+  }catch(e){ return false }
 }
 async function ensure(){
   if(!supported())throw new Error('المتصفح مش بيدعم الإشعارات');

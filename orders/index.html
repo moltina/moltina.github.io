@@ -959,6 +959,19 @@ body.standalone .no-standalone{display:none!important}
 .bkph{width:86px;height:86px;border-radius:10px;overflow:hidden;background:#eef6f6;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#5b7376}
 .bkph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
+<style id="unified-css">
+[data-unified-view][hidden],#unified-home[hidden],#unified-viewbar[hidden]{display:none!important}
+#unified-home h1{font-size:23px;margin:14px 0 4px}
+#unified-home p{margin:0 0 10px;color:var(--muted);font-size:14px}
+#unified-groups,#unified-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+#unified-groups button,#unified-tiles button,#unified-back{min-height:44px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--teal);font:inherit;font-size:14px;font-weight:700;padding:6px 10px;cursor:pointer}
+#unified-groups button[aria-pressed=true]{background:var(--teal);color:#fff}
+#unified-tiles button{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:start}
+#unified-back{margin-bottom:10px}
+#unified-viewbar{position:sticky;top:54px;z-index:4;background:var(--cream)}
+.unified-open #rejbox{display:none!important}
+@media(min-width:700px){#unified-groups,#unified-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 
@@ -992,32 +1005,59 @@ body.standalone .no-standalone{display:none!important}
       <button class="dl" id="exp-orders">تحميل الطلبات CSV</button>
       <button class="dl" id="exp-customers">تحميل العملاء CSV</button>
     </div>
-    <div class="todaybar" id="todaybar"><span class="tb-l">النهاردة</span><span class="tb-i">—</span></div>
-    <div class="stats">
-      <div class="stat"><div class="l">ضغطات فيسبوك</div><div class="v" id="s-fb">—</div><div class="s" id="s-fb2">النهاردة</div></div>
-      <div class="stat"><div class="l">ضغطات تيك توك</div><div class="v" id="s-tt">—</div><div class="s" id="s-tt2">النهاردة</div></div>
-      <div class="stat"><div class="l">زيارات التطبيق</div><div class="v" id="s-visits">—</div><div class="s">من عداد الزيارات</div></div>
-      <div class="stat"><div class="l">عدد الطلبات</div><div class="v" id="s-count">—</div><div class="s" id="s-all"></div></div>
-      <div class="stat"><div class="l">عملاء مختلفين</div><div class="v" id="s-cust">—</div><div class="s">بالموبايل</div></div>
-      <div class="stat"><div class="l">قيمة الطلبات</div><div class="v" id="s-val">—</div><div class="s">ج.م</div></div>
-      <div class="stat"><div class="l">متوسط الطلب</div><div class="v" id="s-avg">—</div><div class="s">ج.م</div></div>
+    <div id="unified-home">
+      <div class="todaybar" id="todaybar"><span class="tb-l">النهاردة</span><span class="tb-i">—</span></div>
+      <h1>التقارير والأقسام</h1>
+      <p>طلبات التطبيق والزيارات وإدارة المنيو في مكان واحد</p>
+      <nav id="unified-groups" aria-label="الأقسام"></nav>
+      <div id="unified-tiles"></div>
     </div>
+    <div id="unified-viewbar" hidden><button type="button" id="unified-back">‹ رجوع للتقارير</button></div>
 
-    <h2 class="h">الزيارات يوم بيوم</h2>
+    <section hidden data-unified-view="social">
+      <div class="stats"><div class="stat"><div class="l">ضغطات فيسبوك</div><div class="v" id="s-fb">—</div><div class="s" id="s-fb2">النهاردة</div></div><div class="stat"><div class="l">ضغطات تيك توك</div><div class="v" id="s-tt">—</div><div class="s" id="s-tt2">النهاردة</div></div></div>
+    </section>
+    <section hidden data-unified-view="visits-total">
+      <div class="stats"><div class="stat"><div class="l">زيارات التطبيق</div><div class="v" id="s-visits">—</div><div class="s">من عداد الزيارات</div></div></div>
+    </section>
+    <section hidden data-unified-view="count">
+      <div class="stats"><div class="stat"><div class="l">عدد الطلبات</div><div class="v" id="s-count">—</div><div class="s" id="s-all"></div></div></div>
+    </section>
+    <section hidden data-unified-view="customers">
+      <div class="stats"><div class="stat"><div class="l">عملاء مختلفين</div><div class="v" id="s-cust">—</div><div class="s">بالموبايل</div></div></div>
+    </section>
+    <section hidden data-unified-view="value">
+      <div class="stats"><div class="stat"><div class="l">قيمة الطلبات</div><div class="v" id="s-val">—</div><div class="s">ج.م</div></div></div>
+    </section>
+    <section hidden data-unified-view="avg">
+      <div class="stats"><div class="stat"><div class="l">متوسط الطلب</div><div class="v" id="s-avg">—</div><div class="s">ج.م</div></div></div>
+    </section>
+
+    <section hidden data-unified-view="visits">
+        <h2 class="h">الزيارات يوم بيوم</h2>
     <div class="bars" id="ch-visits"><div class="empty">—</div></div>
-    <h2 class="h">الطلبات يوم بيوم</h2>
+    </section>
+
+    <section hidden data-unified-view="orders">
+        <h2 class="h">الطلبات يوم بيوم</h2>
     <div class="bars" id="ch-orders"><div class="empty">—</div></div>
     <div class="legend"><span><em style="background:var(--teal2)"></em>زيارات</span><span><em style="background:var(--gold)"></em>طلبات</span></div>
 
-    <h2 class="h">تفصيل يوم بيوم</h2>
+    </section>
+
+    <section hidden data-unified-view="detail">
+        <h2 class="h">تفصيل يوم بيوم</h2>
     <div class="card" style="overflow-x:auto">
       <table class="mini">
-        <thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات</th></tr></thead>
+        <thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات (ج.م)</th></tr></thead>
         <tbody id="daily"><tr><td colspan="4" class="empty">—</td></tr></tbody>
       </table>
     </div>
 
-    <h2 class="h">تقرير الشهر</h2>
+    </section>
+
+    <section hidden data-unified-view="report">
+        <h2 class="h">تقرير الشهر</h2>
     <div class="card">
       <div class="mrow">
         <input type="month" id="mo">
@@ -1027,19 +1067,25 @@ body.standalone .no-standalone{display:none!important}
     </div>
     <div id="mo-out"></div>
 
-    <h2 class="h">الطلبات حسب الفرع</h2>
+    </section>
+
+    <section hidden data-unified-view="branch">
+        <h2 class="h">الطلبات حسب الفرع</h2>
     <div class="card" id="branches"><div class="empty">—</div></div>
 
-    <div class="two">
-      <div>
-        <h2 class="h">أكتر عملاء بيطلبوا</h2>
-        <div class="card" id="top-count"><div class="empty">—</div></div>
-      </div>
-      <div>
-        <h2 class="h">أكتر عملاء بالفلوس</h2>
-        <div class="card" id="top-value"><div class="empty">—</div></div>
-      </div>
-    </div>
+    </section>
+
+    <section hidden data-unified-view="top-count">
+      <h2 class="h">أكتر عملاء بيطلبوا</h2>
+      <div class="card" id="top-count"><div class="empty">—</div></div>
+    </section>
+
+    <section hidden data-unified-view="top-value">
+      <h2 class="h">أكتر عملاء بالفلوس</h2>
+      <div class="card" id="top-value"><div class="empty">—</div></div>
+    </section>
+
+    <section hidden data-unified-view="last">
 
     <h2 class="h">آخر الطلبات</h2>
     <div class="card" style="overflow-x:auto">
@@ -1050,26 +1096,47 @@ body.standalone .no-standalone{display:none!important}
     </div>
 
 
-    <h2 class="h">الطلبات الحية</h2>
+    </section>
+
+    <section hidden data-unified-view="live">
+        <h2 class="h">الطلبات الحية</h2>
     <div class="card" id="live-card"><div class="empty">—</div></div>
 
-    <h2 class="h">الحجوزات القادمة</h2>
+    </section>
+
+    <section hidden data-unified-view="bookings">
+        <h2 class="h">الحجوزات القادمة</h2>
     <div class="card" id="bk-card"><div class="empty">—</div></div>
     <div class="card" id="bko-card"><div class="empty">—</div></div>
 
-    <h2 class="h">مواعيد الفرع</h2>
+    </section>
+
+    <section hidden data-unified-view="hours">
+        <h2 class="h">مواعيد الفرع</h2>
     <div class="card" id="hrs-card"><div class="empty">—</div></div>
 
-    <h2 class="h">مفتاح السلة</h2>
+    </section>
+
+    <section hidden data-unified-view="cart">
+        <h2 class="h">مفتاح السلة</h2>
     <div class="card" id="cart-card"><div class="empty">—</div></div>
 
-    <h2 class="h">العربون وفودافون كاش</h2>
+    </section>
+
+    <section hidden data-unified-view="deposit">
+        <h2 class="h">العربون وفودافون كاش</h2>
     <div class="card" id="dep-card"><div class="empty">—</div></div>
 
-    <h2 class="h">الطيارين</h2>
+    </section>
+
+    <section hidden data-unified-view="drivers">
+        <h2 class="h">الطيارين</h2>
     <div class="card" id="drv-card"><div class="empty">—</div></div>
 
-    <h2 class="h">تقرير اليوم</h2>
+    </section>
+
+    <section hidden data-unified-view="day">
+        <h2 class="h">تقرير اليوم</h2>
     <div class="card" id="rep-card">
       <div class="repr">
         <label>اختار اليوم<input type="date" id="rep-day"></label>
@@ -1078,13 +1145,22 @@ body.standalone .no-standalone{display:none!important}
       <div id="rep-out" class="repout"><div class="empty">اختار يوم واضغط اعرض التقرير</div></div>
     </div>
 
-    <h2 class="h">تقييم الطيارين</h2>
+    </section>
+
+    <section hidden data-unified-view="driver-ratings">
+        <h2 class="h">تقييم الطيارين</h2>
     <div class="card" id="rate-card"><div class="empty">—</div></div>
 
-    <h2 class="h">بازل النقط</h2>
+    </section>
+
+    <section hidden data-unified-view="puzzle">
+        <h2 class="h">بازل النقط</h2>
     <div class="card" id="pz-card"><div class="empty">—</div></div>
 
-    <h2 class="h">بيانات الفروع</h2>
+    </section>
+
+    <section hidden data-unified-view="branch-data">
+        <h2 class="h">بيانات الفروع</h2>
     <div class="card" id="branch-card"><div class="empty">—</div></div>
     <div class="note">
       <b>الأرقام دي معناها إيه:</b> التطبيق بيسجل الطلب لحظة ما العميل يدوس «ابعت الطلب على واتساب» — يعني العميل كتب اسمه وموبايله وجهّز السلة، والطلب اتفتح على واتساب الفرع. تأكيد إنه بعت الرسالة فعلاً بيحصل جوه واتساب ومش التطبيق اللي بيشوفه، فاعتبرها «طلبات جاهزة للفرع» ومطابقتها مع رسايل واتساب بتأكد الباقي.<br>
@@ -1092,6 +1168,12 @@ body.standalone .no-standalone{display:none!important}
       العدّاد بدأ من ٥ ديسمبر ٢٠٢٦ — أي طلب أقدم من كده مش موجود.<br>
       تقدر تثبّتها على شاشتك كتطبيق: من قائمة المتصفح ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
     </div>
+    </section>
+
+    <section hidden data-unified-view="notifications">
+      <h2 class="h">الإشعارات</h2>
+      <div id="push-host"></div>
+    </section>
   </div>
 </div>
 
@@ -1490,7 +1572,7 @@ function moLoadMonth(m){
     h+='<div class="kpi"><div class="l">أحسن يوم</div><div class="v">'+moBest(d.daily)+'</div><div class="s">بالمبيعات</div></div>';
     h+='</div>';
     var act=(d.daily||[]).filter(function(r){return (Number(r.visits)||0)||(Number(r.orders)||0)||(Number(r.sales)||0)});
-    h+='<h2 class="h">يوم بيوم</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات</th></tr></thead><tbody>';
+    h+='<h2 class="h">يوم بيوم</h2><div class="card" style="overflow-x:auto"><table class="mini"><thead><tr><th>اليوم</th><th>زيارات</th><th>طلبات</th><th>مبيعات (ج.م)</th></tr></thead><tbody>';
     h+=act.length?act.map(function(r){return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في الشهر ده</td></tr>';
     h+='</tbody></table></div>';
     var ti=d.top_items||[];
@@ -1701,35 +1783,46 @@ function mClose(){
   $('#vmenu').classList.add('hide');$('#app').classList.remove('hide');lastHash='';load();
   setTimeout(function(){try{history.replaceState(null,'','#s='+secOf()+'&r='+range);lastHash=location.hash}catch(e){}},350);
 }
-/* ---- view + section state in the URL: a refresh returns you to the same place ---- */
-var SECK={'الزيارات يوم بيوم':'visits','الطلبات يوم بيوم':'orders','تفصيل يوم بيوم':'detail','تقرير الشهر':'report','الطلبات حسب الفرع':'branch','آخر الطلبات':'last','الطلبات الحية':'live','الحجوزات القادمة':'bookings','إعدادات الحجز':'bset','مواعيد الفرع':'hours','مفتاح السلة':'cartlock','السلة':'cart'};
-var lastHash='';
-function secOf(){
-  var hs=[].slice.call(document.querySelectorAll('h2.h')),y=window.scrollY+140,k='top';
-  hs.forEach(function(h){if(h.offsetTop<=y)k=SECK[h.textContent.trim()]||k});
-  return k;
+/* ---- views + sections in the URL: a refresh returns you to the same place ---- */
+var lastHash='', unifiedGroup=0, unifiedSelected='';
+var unifiedGroups=[
+ ['طلبات التطبيق',[['live','الطلبات الحية'],['bookings','الحجوزات القادمة'],['count','عدد الطلبات'],['last','آخر الطلبات'],['orders','الطلبات يوم بيوم'],['branch','الطلبات حسب الفرع']]],
+ ['التقارير والزيارات',[['detail','تفصيل يوم بيوم'],['visits','الزيارات يوم بيوم'],['report','تقرير الشهر'],['day','تقرير اليوم'],['social','ضغطات فيسبوك وتيك توك'],['visits-total','زيارات التطبيق'],['customers','عملاء مختلفين'],['value','قيمة الطلبات'],['avg','متوسط الطلب'],['top-count','أكتر عملاء بيطلبوا'],['top-value','أكتر عملاء بالفلوس']]],
+ ['إدارة التطبيق',[['menu','منيو التطبيق'],['hours','مواعيد الفرع'],['cart','مفتاح السلة'],['deposit','العربون وفودافون كاش'],['drivers','الطيارين'],['driver-ratings','تقييم الطيارين'],['puzzle','بازل النقط'],['branch-data','بيانات الفروع'],['notifications','الإشعارات']]]
+];
+function secOf(){return unifiedSelected||''}
+function unifiedTiles(){
+  var groups=$('#unified-groups'),tiles=$('#unified-tiles');if(!groups||!tiles)return;
+  groups.replaceChildren(...unifiedGroups.map(function(g,i){
+    var b=document.createElement('button');b.type='button';b.textContent=g[0];
+    b.setAttribute('aria-pressed',String(i===unifiedGroup));
+    b.onclick=function(){unifiedGroup=i;unifiedTiles();groups.children[i].focus()};return b}));
+  tiles.replaceChildren(...unifiedGroups[unifiedGroup][1].map(function(pair){
+    var b=document.createElement('button');b.type='button';b.textContent=pair[1];b.dataset.view=pair[0];
+    var a=document.createElement('span');a.setAttribute('aria-hidden','true');a.textContent='‹';b.append(a);
+    b.onclick=function(){location.hash=pair[0]==='menu'?'menu':'s='+pair[0]};return b}));
 }
-function hashNow(){
-  if(!$('#vmenu')||!$('#vmenu').classList.contains('hide'))return;
-  if($('#app').classList.contains('hide'))return;
-  var h='#s='+secOf()+'&r='+range;
-  if(h===lastHash)return;lastHash=h;
-  try{history.replaceState(null,'',h)}catch(e){}
-}
-addEventListener('scroll',function(){clearTimeout(window.__hs);window.__hs=setTimeout(hashNow,250)});
 function applyHash(){
-  var p=hashParams();if(!p.s)return;
-  [].slice.call(document.querySelectorAll('h2.h')).forEach(function(el){
-    if(SECK[el.textContent.trim()]===p.s)setTimeout(function(){window.scrollTo(0,el.offsetTop-70);hashNow()},450);
-  });
+  var key=hashParams().s||'', valid=unifiedGroups.findIndex(function(g){return g[1].some(function(t){return t[0]===key})});
+  if(valid<0||key==='menu')key='';else unifiedGroup=valid;
+  if(key!==unifiedSelected){unifiedSelected=key;if(key==='notifications'&&window.__pushRefresh)window.__pushRefresh()}
+  var home=$('#unified-home'),bar=$('#unified-viewbar'),chips=$('#chips');
+  if(home)home.hidden=!!key;
+  if(bar)bar.hidden=!key;
+  if(chips&&chips.parentElement)chips.parentElement.classList.toggle('unified-open',!!key);
+  document.querySelectorAll('[data-unified-view]').forEach(function(el){el.hidden=key!==el.dataset.unifiedView});
+  unifiedTiles();
 }
+if($('#unified-back'))$('#unified-back').onclick=function(){location.hash='';};
 addEventListener('hashchange',function(){
-  var h=(location.hash||'').replace('#','');
   var inMenu=$('#vmenu')&&!$('#vmenu').classList.contains('hide');
-  if(h==='menu'){if(!inMenu&&!$('#app').classList.contains('hide'))mOpen()}
+  if(location.hash==='#menu'){if(!inMenu&&!$('#app').classList.contains('hide'))mOpen()}
   else if(inMenu){$('#vmenu').classList.add('hide');$('#app').classList.remove('hide');lastHash='';load()}
   else{lastHash='';applyHash()}
+  window.scrollTo(0,0);
+  if($('#unified-viewbar')&&!$('#unified-viewbar').hidden)$('#unified-back').focus({preventScroll:true});
 });
+document.addEventListener('DOMContentLoaded',applyHash);
 
 async function mLoad(br){
   MBR=br||MBR; $('#mupd').textContent='بيحمّل…';
@@ -2001,7 +2094,7 @@ function branchNow(){try{if(typeof branch!=='undefined'&&branch)return branch}ca
 function reg(){return navigator.serviceWorker.ready}
 
 function card(){
-  var host=document.querySelector('#app .wrap')||document.querySelector('#app');
+  var host=document.getElementById('push-host')||document.querySelector('#app .wrap')||document.querySelector('#app');
   if(!host||document.getElementById('pushcard'))return;
   var d=document.createElement('div');d.id='pushcard';
   d.style.cssText='background:#fff;border:1.5px solid rgba(0,0,0,.10);border-radius:16px;padding:12px 14px;margin:10px 0 12px;font-size:13px;line-height:1.7;box-shadow:0 2px 10px rgba(0,0,0,.05)';
@@ -2115,11 +2208,11 @@ setInterval(tick,1500);
   },true);
   /* tables -> cards (re-runs as content is re-rendered) */
   function cards(){
-    var ts=document.querySelectorAll('table:not(.cardify)');
+    var ts=document.querySelectorAll('table');
     for(var k=0;k<ts.length;k++){var t=ts[k];
       var hs=[].map.call(t.querySelectorAll('thead th'),function(h){return (h.textContent||'').trim()});
       if(!hs.length)continue;
-      t.classList.add('cardify');
+      if(!t.classList.contains('cardify'))t.classList.add('cardify');
       [].forEach.call(t.querySelectorAll('tbody tr'),function(tr){
         for(var i=0;i<tr.children.length;i++){if(!tr.children[i].hasAttribute('data-l'))tr.children[i].setAttribute('data-l',hs[i]||'');}
       });
@@ -2162,4 +2255,4 @@ async function loadRej(){
 </script>
 
 </body>
-</html>
+ </html>

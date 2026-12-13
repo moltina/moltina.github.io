@@ -324,6 +324,34 @@ async function cartPanel(){
 }
 
 
+async function autoAccPanel(){
+  const el=document.getElementById('autoacc-card');
+  if(!el||!token)return;
+  let d=null;
+  try{ d=await moRpc('mo_auto_accept_list',{p_token:token}); }catch(e){}
+  if(!d||d.ok===false){ el.innerHTML='<div class="empty">مش قادر أجيب الإعداد</div>'; return; }
+  function pill(on){ return on ? '<span class="pill on">شغال</span>' : '<span class="pill off">مقفول</span>'; }
+  let h='<div class="drow" style="display:block;padding:0 0 10px;border-bottom:1px solid var(--line)"><div><b>لما يبقى شغال:</b><span>الطلب بيتقبل لوحده أول ما العميل يبعته — الكاشير مش محتاج يدوس «قبول»، والطلب بيروح على واتساب الفرع زي ما هو.</span></div></div>';
+  h+='<div class="dbt" style="margin-top:10px">لكل فرع</div>';
+  (d.branches||[]).forEach(function(b){
+    h+='<div class="drow"><div><b>'+esc(b.name)+'</b><span>'+(b.on?'الطلب بيتقبل أوتوماتيك':'الطلب بيستنى الكاشير يقبل')+'</span></div>'+pill(b.on);
+    h+='<button class="mini-b'+(b.on?'':' go')+'" data-aa="'+esc(b.key)+'" data-aa-to="'+(b.on?'0':'1')+'">'+(b.on?'اقفله':'شغّله')+'</button></div>';
+  });
+  el.innerHTML=h;
+  el.querySelectorAll('[data-aa]').forEach(function(btn){
+    btn.onclick=async function(){
+      const to=btn.getAttribute('data-aa-to')==='1';
+      btn.disabled=true;
+      try{
+        const r=await moRpc('mo_auto_accept_set',{p_token:token,p_key:btn.getAttribute('data-aa'),p_on:to});
+        if(r&&r.ok){ toastM(to?'القبول التلقائي اتشغّل':'القبول التلقائي اتقفل'); await autoAccPanel(); return; }
+        toastM('مش قادر أغيّر الإعداد');
+      }catch(e){ toastM('مش قادر أوصل للسيرفر'); }
+      btn.disabled=false;
+    };
+  });
+}
+
 let PHOTO_URLS={};
 async function signPhotos(paths){
   var need=(paths||[]).filter(function(p){return p&&!PHOTO_URLS[p]});
@@ -448,6 +476,7 @@ async function livePanels(){
   }
   dc.innerHTML=dhtml;
   cartPanel();
+  autoAccPanel();
   depPanel();
   branchPanel();
   ratingsPanel();
@@ -1123,6 +1152,12 @@ body.standalone .no-standalone{display:none!important}
 
     </section>
 
+    <section hidden data-unified-view="autoaccept">
+        <h2 class="h">قبول الأوردر أوتوماتيك</h2>
+    <div class="card" id="autoacc-card"><div class="empty">—</div></div>
+
+    </section>
+
     <section hidden data-unified-view="deposit">
         <h2 class="h">العربون وفودافون كاش</h2>
     <div class="card" id="dep-card"><div class="empty">—</div></div>
@@ -1788,7 +1823,7 @@ var lastHash='', unifiedGroup=0, unifiedSelected='';
 var unifiedGroups=[
  ['طلبات التطبيق',[['live','الطلبات الحية'],['bookings','الحجوزات القادمة'],['count','عدد الطلبات'],['last','آخر الطلبات'],['orders','الطلبات يوم بيوم'],['branch','الطلبات حسب الفرع']]],
  ['التقارير والزيارات',[['detail','تفصيل يوم بيوم'],['visits','الزيارات يوم بيوم'],['report','تقرير الشهر'],['day','تقرير اليوم'],['social','ضغطات فيسبوك وتيك توك'],['visits-total','زيارات التطبيق'],['customers','عملاء مختلفين'],['value','قيمة الطلبات'],['avg','متوسط الطلب'],['top-count','أكتر عملاء بيطلبوا'],['top-value','أكتر عملاء بالفلوس']]],
- ['إدارة التطبيق',[['menu','منيو التطبيق'],['hours','مواعيد الفرع'],['cart','مفتاح السلة'],['deposit','العربون وفودافون كاش'],['drivers','الطيارين'],['driver-ratings','تقييم الطيارين'],['puzzle','بازل النقط'],['branch-data','بيانات الفروع'],['notifications','الإشعارات']]]
+ ['إدارة التطبيق',[['menu','منيو التطبيق'],['hours','مواعيد الفرع'],['cart','مفتاح السلة'],['autoaccept','قبول الأوردر أوتوماتيك'],['deposit','العربون وفودافون كاش'],['drivers','الطيارين'],['driver-ratings','تقييم الطيارين'],['puzzle','بازل النقط'],['branch-data','بيانات الفروع'],['notifications','الإشعارات']]]
 ];
 function secOf(){return unifiedSelected||''}
 function unifiedTiles(){

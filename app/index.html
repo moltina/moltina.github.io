@@ -743,7 +743,7 @@ function createOrder(ph,payload,sig){
  return moRpc('mo_order_create',{p_branch:BRANCH.key,p_name:(S.name||'').trim(),p_phone:ph,p_addr:payload.addr,p_note:payload.note,p_items:payload.items,p_total:payload.total,p_items_text:payload.items_text,p_lat:payload.lat,p_lng:payload.lng,p_kind:payload.kind,p_pickup:payload.pickup,p_sched_at:payload.sched_at})
   .then(function(r){
    if(!r||!r.ok)return {ok:false,error:(r&&r.error)||'net',min_hours:(r&&r.min_hours)||null};
-   var o={order_id:r.order_id,token:r.token,status:'pending',sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at,dep_amount:(r.dep_amount!=null?r.dep_amount:null),dep_state:r.dep_state||null,vcash:r.vcash||'',wa:r.wa||''};
+   var o={order_id:r.order_id,token:r.token,status:(r.status||'pending'),sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at,dep_amount:(r.dep_amount!=null?r.dep_amount:null),dep_state:r.dep_state||null,vcash:r.vcash||'',wa:r.wa||''};
    ordSave(o);return {ok:true,order:o,created:true};
   });
 }

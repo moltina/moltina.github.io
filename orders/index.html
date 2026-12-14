@@ -1850,6 +1850,7 @@ function applyHash(){
   if(home)home.hidden=!!key;
   if(bar)bar.hidden=!key;
   if(chips&&chips.parentElement)chips.parentElement.classList.toggle('unified-open',!!key);
+  if(chips)chips.classList.toggle('usr-hide',key==='users');
   document.querySelectorAll('[data-unified-view]').forEach(function(el){el.hidden=key!==el.dataset.unifiedView});
   unifiedTiles();
 }
@@ -2382,6 +2383,7 @@ function usrPanel(){
 }
 </script>
 <style id="users-css">
+.chips.usr-hide{display:none}
 .usrlist{display:grid;gap:8px;margin:0 0 14px}
 .usrrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .usrn{font-weight:800;font-size:14px}

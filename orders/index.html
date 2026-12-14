@@ -2331,7 +2331,7 @@ function usrPanel(){
       var act=(u.active===false)?'موقوف':'شغال';
       h+='<div class="usrrow">'+
          '<div class="usrn">'+usrEsc(u.name||u.username||'—')+'</div>'+
-         '<div class="usrm">'+usrEsc(u.username||'')+' · '+usrEsc(usrRole(u.role))+(u.branch_key?' · '+usrEsc(u.branch_key):'')+'</div>'+
+         '<div class="usrm">'+usrEsc(u.username||'')+' · '+usrEsc(usrRole(u.role))+((u.branch_name||u.branch_key)?' · '+usrEsc(u.branch_name||u.branch_key):'')+'</div>'+
          '<div class="usrb"><span class="usrp'+(u.active===false?' off':'')+'">'+act+'</span>'+
          '<button type="button" class="usrmini" data-ued="'+usrEsc(u.id)+'">تعديل</button>'+
          '<button type="button" class="usrmini" data-usus="'+usrEsc(u.id)+'" data-uact="'+(u.active===false?'1':'0')+'">'+(u.active===false?'تشغيل':'إيقاف')+'</button></div>'+
@@ -2400,4 +2400,4 @@ function usrPanel(){
 @media(min-width:700px){.usrform{grid-template-columns:1fr 1fr}.usrform label:nth-of-type(1),.usrform label:nth-of-type(2){grid-column:auto}.usrbtn{grid-column:1/-1}}
 </style>
 </body>
-     </html>
+   </html>

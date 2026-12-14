@@ -1205,6 +1205,11 @@ body.standalone .no-standalone{display:none!important}
     </div>
     </section>
 
+    <section hidden data-unified-view="users">
+      <h2 class="h">المستخدمين والصلاحيات</h2>
+      <div class="card" id="usr-card"><div class="empty">—</div></div>
+    </section>
+
     <section hidden data-unified-view="notifications">
       <h2 class="h">الإشعارات</h2>
       <div id="push-host"></div>
@@ -1823,7 +1828,7 @@ var lastHash='', unifiedGroup=0, unifiedSelected='';
 var unifiedGroups=[
  ['طلبات التطبيق',[['live','الطلبات الحية'],['bookings','الحجوزات القادمة'],['count','عدد الطلبات'],['last','آخر الطلبات'],['orders','الطلبات يوم بيوم'],['branch','الطلبات حسب الفرع']]],
  ['التقارير والزيارات',[['detail','تفصيل يوم بيوم'],['visits','الزيارات يوم بيوم'],['report','تقرير الشهر'],['day','تقرير اليوم'],['social','ضغطات فيسبوك وتيك توك'],['visits-total','زيارات التطبيق'],['customers','عملاء مختلفين'],['value','قيمة الطلبات'],['avg','متوسط الطلب'],['top-count','أكتر عملاء بيطلبوا'],['top-value','أكتر عملاء بالفلوس']]],
- ['إدارة التطبيق',[['menu','منيو التطبيق'],['hours','مواعيد الفرع'],['cart','مفتاح السلة'],['autoaccept','قبول الأوردر أوتوماتيك'],['deposit','العربون وفودافون كاش'],['drivers','الطيارين'],['driver-ratings','تقييم الطيارين'],['puzzle','بازل النقط'],['branch-data','بيانات الفروع'],['notifications','الإشعارات']]]
+ ['إدارة التطبيق',[['menu','منيو التطبيق'],['users','المستخدمين والصلاحيات'],['hours','مواعيد الفرع'],['cart','مفتاح السلة'],['autoaccept','قبول الأوردر أوتوماتيك'],['deposit','العربون وفودافون كاش'],['drivers','الطيارين'],['driver-ratings','تقييم الطيارين'],['puzzle','بازل النقط'],['branch-data','بيانات الفروع'],['notifications','الإشعارات']]]
 ];
 function secOf(){return unifiedSelected||''}
 function unifiedTiles(){
@@ -1840,7 +1845,7 @@ function unifiedTiles(){
 function applyHash(){
   var key=hashParams().s||'', valid=unifiedGroups.findIndex(function(g){return g[1].some(function(t){return t[0]===key})});
   if(valid<0||key==='menu')key='';else unifiedGroup=valid;
-  if(key!==unifiedSelected){unifiedSelected=key;if(key==='notifications'&&window.__pushRefresh)window.__pushRefresh()}
+  if(key!==unifiedSelected){unifiedSelected=key;if(key==='notifications'&&window.__pushRefresh)window.__pushRefresh();if(key==='users'&&typeof usrPanel==='function')usrPanel();}
   var home=$('#unified-home'),bar=$('#unified-viewbar'),chips=$('#chips');
   if(home)home.hidden=!!key;
   if(bar)bar.hidden=!key;
@@ -2304,5 +2309,95 @@ async function loadRej(){
   .dadd input::placeholder,.dcred input::placeholder{font-size:12px}
 }
 </style>
+<script id="users-js">
+/* المستخدمين والصلاحيات — owner only, enforced in the database (mo_staff_*) */
+var USR_ROLES=[['admin','مدير'],['callcenter','كول سنتر'],['cashier','كاشير فرع']];
+var USR_STATE={edit:null,branches:[]};
+function usrEsc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function usrRole(k){var m=USR_ROLES.filter(function(r){return r[0]===k})[0];return m?m[1]:(k==='owner'?'مالك':k||'—')}
+function usrRows(r){if(!r)return[];if(Array.isArray(r))return r;return r.staff||r.rows||r.users||r.list||[]}
+function usrPanel(){
+  var host=$('#usr-card'); if(!host||!token)return;
+  host.innerHTML='<div class="empty">بيجيب المستخدمين…</div>';
+  Promise.all([
+    moRpc('mo_users_list',{p_token:token}).catch(function(){return null}),
+    moRpc('mo_branch_list',{p_token:token}).catch(function(){return null})
+  ]).then(function(res){
+    var rows=usrRows(res[0]);
+    USR_STATE.branches=((res[1]&&res[1].branches)||[]);
+    var h='<div class="usrlist">';
+    if(!rows.length)h+='<div class="empty">مفيش مستخدمين لسه</div>';
+    rows.forEach(function(u){
+      var act=(u.active===false)?'موقوف':'شغال';
+      h+='<div class="usrrow">'+
+         '<div class="usrn">'+usrEsc(u.name||u.username||'—')+'</div>'+
+         '<div class="usrm">'+usrEsc(u.username||'')+' · '+usrEsc(usrRole(u.role))+(u.branch_key?' · '+usrEsc(u.branch_key):'')+'</div>'+
+         '<div class="usrb"><span class="usrp'+(u.active===false?' off':'')+'">'+act+'</span>'+
+         '<button type="button" class="usrmini" data-ued="'+usrEsc(u.id)+'">تعديل</button>'+
+         '<button type="button" class="usrmini" data-usus="'+usrEsc(u.id)+'" data-uact="'+(u.active===false?'1':'0')+'">'+(u.active===false?'تشغيل':'إيقاف')+'</button></div>'+
+         '</div>';
+    });
+    h+='</div>';
+    var e=USR_STATE.edit;
+    h+='<div class="usrform"><b class="usrft">'+(e?'تعديل مستخدم':'مستخدم جديد')+'</b>'+
+       '<label>الاسم<input id="uName" value="'+usrEsc(e?(e.name||''):'')+'"></label>'+
+       '<label>اسم المستخدم<input id="uUser" dir="ltr" autocapitalize="none" spellcheck="false" value="'+usrEsc(e?(e.username||''):'')+'"></label>'+
+       '<label>'+(e?'باسورد جديد (سيبه فاضي لو مش هتغيره)':'الباسورد (أرقام، ٦ على الأقل)')+'<input id="uPass" dir="ltr" inputmode="numeric" autocomplete="new-password"></label>'+
+       '<label>الدور<select id="uRole">'+USR_ROLES.map(function(r){return '<option value="'+r[0]+'"'+(e&&e.role===r[0]?' selected':'')+'>'+r[1]+'</option>'}).join('')+'</select></label>'+
+       '<label>الفرع<select id="uBranch"><option value="">كل الفروع</option>'+USR_STATE.branches.map(function(b){return '<option value="'+usrEsc(b.key)+'"'+(e&&e.branch_key===b.key?' selected':'')+'>'+usrEsc(b.name||b.key)+'</option>'}).join('')+'</select></label>'+
+       '<div id="uErr" class="usrerr" hidden></div>'+
+       '<button type="button" class="usrbtn" id="uSave">'+(e?'احفظ':'أضف المستخدم')+'</button>'+
+       (e?'<button type="button" class="usrbtn sec" id="uCancel">إلغاء</button>':'')+
+       '</div>';
+    host.innerHTML=h;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-ued]'),function(b){b.onclick=function(){
+      var id=Number(b.getAttribute('data-ued'));
+      USR_STATE.edit=rows.filter(function(x){return Number(x.id)===id})[0]||null;usrPanel();}});
+    Array.prototype.forEach.call(host.querySelectorAll('[data-usus]'),function(b){b.onclick=function(){
+      b.disabled=true;
+      moRpc('mo_staff_active',{p_token:token,p_id:Number(b.getAttribute('data-usus')),p_active:b.getAttribute('data-uact')==='1'})
+        .then(function(r){if(r&&r.ok===false){b.disabled=false;alert('مش قادر أغيّر الحالة')}else usrPanel()})
+        .catch(function(){b.disabled=false;alert('مش قادر أغيّر الحالة')});}});
+    if($('#uCancel'))$('#uCancel').onclick=function(){USR_STATE.edit=null;usrPanel()};
+    $('#uSave').onclick=function(){
+      var btn=this,err=$('#uErr');
+      var pw=$('#uPass').value, usr=$('#uUser').value.trim();
+      err.hidden=true;
+      if(usr.length<3){err.textContent='اسم المستخدم ٣ حروف على الأقل';err.hidden=false;return}
+      if(!USR_STATE.edit&&pw.length<6){err.textContent='الباسورد ٦ أرقام على الأقل';err.hidden=false;return}
+      btn.disabled=true;
+      moRpc('mo_staff_save',{p_token:token,p_id:USR_STATE.edit?Number(USR_STATE.edit.id):null,
+        p_username:usr,p_pw:pw||null,p_name:$('#uName').value.trim()||null,
+        p_branch_key:$('#uBranch').value||null,p_role:$('#uRole').value})
+        .then(function(r){
+          if(r&&r.ok===false){
+            var m={bad_username:'اسم المستخدم قصير',weak:'الباسورد ٦ حروف على الأقل',username_taken:'اسم المستخدم مستخدم قبل كده',bad_branch:'الفرع غلط'}[r.error]||'مش قادر أحفظ';
+            btn.disabled=false;err.textContent=m;err.hidden=false;return;
+          }
+          USR_STATE.edit=null;usrPanel();
+        })
+        .catch(function(e){btn.disabled=false;err.textContent='مش قادر أحفظ — '+(e&&e.message||e);err.hidden=false});
+    };
+  });
+}
+</script>
+<style id="users-css">
+.usrlist{display:grid;gap:8px;margin:0 0 14px}
+.usrrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.usrn{font-weight:800;font-size:14px}
+.usrm{font-size:12.5px;color:var(--muted);margin-top:2px}
+.usrb{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.usrp{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e2f4e9;color:#13552f}
+.usrp.off{background:#fdeceb;color:#a12b2b}
+.usrmini{min-height:36px;border:1px solid var(--line);background:#f4fbfb;border-radius:9px;font:inherit;font-size:12.5px;font-weight:700;padding:4px 12px;cursor:pointer}
+.usrform{display:grid;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.usrft{font-size:13.5px}
+.usrform label{display:grid;gap:4px;font-size:12.5px;font-weight:700}
+.usrform input,.usrform select{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff}
+.usrbtn{min-height:46px;border:0;border-radius:11px;background:var(--teal);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.usrbtn.sec{background:#eef4f4;color:var(--teal)}
+.usrerr{background:#fdeceb;color:#a12b2b;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700}
+@media(min-width:700px){.usrform{grid-template-columns:1fr 1fr}.usrform label:nth-of-type(1),.usrform label:nth-of-type(2){grid-column:auto}.usrbtn{grid-column:1/-1}}
+</style>
 </body>
-   </html>
+     </html>

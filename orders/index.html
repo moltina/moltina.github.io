@@ -435,6 +435,7 @@ async function livePanels(){
     return '<div class="lrow">'+
       '<div class="lhead"><b>'+esc(o._b)+'</b><span class="st st-'+o.status+'">'+(STL[o.status]||o.status)+'</span>'+
       '<span class="num">'+fmt(o.total)+' ج.م</span></div>'+
+       (o.delivery!=null?'<div class="dlvline">التوصيل: '+fmt(o.delivery)+' ج.م'+(o.zone?' · '+esc(o.zone):'')+'</div>':'')+
       (o.kind==='booking'?'<div class="bkline2">حجز — '+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام':'توصيل')+'</div>':'')+
       '<div class="lmeta">'+esc(o.name||'')+(o.phone?' · '+esc(o.phone):'')+(o.driver_name?' · الطيار: '+esc(o.driver_name):' · مفيش طيار')+'</div>'+
       '<div class="litems">'+items+'</div>'+
@@ -931,6 +932,7 @@ td b{font-weight:800}
 .bkrow2 .bm{margin-inline-start:auto;font-size:11px;color:#6b8688}
 .rem{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#3f5b5c;margin:2px 0 12px;cursor:pointer;user-select:none}
 .rem input{width:19px;height:19px;accent-color:#0f5f5c;margin:0}
+.dlvline{font-size:12px;font-weight:800;color:#0b7a5a;margin-top:2px}
 </style>
 <style id="ipad-layer">
 /* ===== iPad / tablet layer ===== */

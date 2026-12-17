@@ -1538,5 +1538,5 @@ addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','
   });
 })();
 </script>
-</body>
+<script>/* كبّر مساحة آخر الصفحة لما يظهر شريط التثبيت عشان ما يغطيش الأزرار */(function(){function ap(){var b=document.getElementById("pwa-b");var on=!!(b&&b.className&&b.className.indexOf("on")>=0);if(on){var h=Math.round(b.getBoundingClientRect().height)||90;document.body.style.paddingBottom=(h+116)+"px"}else{document.body.style.paddingBottom=""}}try{new MutationObserver(ap).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]})}catch(e){}addEventListener("load",function(){ap();setTimeout(ap,600);setTimeout(ap,2000)});setTimeout(ap,3000)})();</script></body>
                                      </html>

@@ -824,13 +824,14 @@ function paintOrder(o){
   (o.status==='preparing'?'<div class="warn">الفرع قبل طلبك وبدأ يجهزه. بعد كده مفيش تعديل — لو محتاج حاجة كلم الفرع.</div>':'')+
   (o.status!=='delivered'&&o.status!=='cancelled'?'<button class="card pzcard" id="pzopen"><div class="grow"><div class="val">بازل كيكة السحاب</div><div class="sub">وإنت مستني الطلب — كل بازل تخلصه ياخد نقط</div></div><span class="pzpts">العب</span></button>':'')+
   '<div style="margin-top:14px">'+
-   (open?'<button class="btn wa" id="owa">افتح واتساب تاني</button>':'')+
+   ((!done&&o.order_id)?('<button class="btn wa" id="owa">ابعت الطلب على واتساب الفرع</button>'+(waHasGeo(o)?'':'<button class="btn" id="ogeo" style="margin-top:8px">أضف لوكيشن الخريطة (اختياري)</button>')):'')+
    (done?'<button class="btn" id="oagain">اطلب تاني</button>':'')+
   '</div>'+
   (o.status==='delivered'?rateHTML(o):'')+
   '<div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
  if($('#odepwa'))$('#odepwa').onclick=function(){location.href='https://wa.me/'+(o.wa||BRANCH.wa)+'?text='+encodeURIComponent(depWaText(o,depN))};
- if($('#owa'))$('#owa').onclick=function(){location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(waText(ordNum(o)))};
+ if($('#owa'))$('#owa').onclick=function(){location.href='https://wa.me/'+(o.wa||BRANCH.wa)+'?text='+encodeURIComponent(waTextFor(o))};
+ if($('#ogeo'))$('#ogeo').onclick=function(){var b=this;b.disabled=true;b.textContent='بجيب اللوكيشن…';navigator.geolocation.getCurrentPosition(function(p){var la=p.coords.latitude.toFixed(6),ln=p.coords.longitude.toFixed(6);var line='لوكيشن على الخريطة: https://maps.google.com/?q='+la+','+ln;try{var w=JSON.parse(localStorage.getItem('mol-wa')||'null');if(w&&String(w.id)===String(o.order_id)){w.txt=String(w.txt).replace(/\n?لوكيشن على الخريطة:[^\n]*/g,'')+'\n'+line;localStorage.setItem('mol-wa',JSON.stringify(w))}}catch(e){}toast('اللوكيشن اتضاف — اضغط زرار واتساب');paintOrder(o)},function(){b.disabled=false;b.textContent='أضف لوكيشن الخريطة (اختياري)';toast('مفيش لوكيشن، مفيش مشكلة — الطلب زي ما هو')})};
  if($('#oagain'))$('#oagain').onclick=function(){ordSave(null);go('home')};
  if($('#pzopen'))$('#pzopen').onclick=openPuzzle;
  rateWire(o);
@@ -934,12 +935,15 @@ function waText(num){
  Object.entries(S.cart).forEach(([k,v])=>{const it=LK(k);if(it)lines.push(`${v} × ${it.label||it.name} = ${fmt(it.price*v)} ج.م`)});
  if(delivOn()&&ZONES.length&&S.zone!==null){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+fmt(sub()+f)+' ج.م','')}
  else lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
+ if(!isBooking())lines.push('الدفع: عند الاستلام');
  if(S.name)lines.push('الاسم: '+S.name);
  if(S.phone)lines.push('الموبايل: '+S.phone);
  if(S.addr)lines.push('العنوان: '+S.addr);
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
+function waTextFor(o){try{var w=JSON.parse(localStorage.getItem('mol-wa')||'null');if(w&&o&&String(w.id)===String(o.order_id)&&w.txt)return w.txt}catch(e){}return waText(o?ordNum(o):'')}
+function waHasGeo(o){try{var w=JSON.parse(localStorage.getItem('mol-wa')||'null');return !!(w&&o&&String(w.id)===String(o.order_id)&&/maps\.google\.com/.test(String(w.txt||'')))}catch(e){return false}}
 let BKCFG=null;
 function bkEnabled(){return !!(BKCFG&&BKCFG.enabled)}
 function bkAll(){var ks=Object.keys(S.cart||{}).filter(function(k){var it=LK(k);return it&&!it.soon});if(!ks.length)return false;return ks.every(function(k){var it=LK(k);return !!(it&&it.bk)})}
@@ -1106,8 +1110,9 @@ if($('#gloc'))$('#gloc').onclick=async function(){
   if(res.ok===false&&res.error==='item_not_bookable'){toast('الحجز للأصناف المخصصة للحجز بس — شيل الأصناف التانية أو اطلب طلب عادي');return}
   if(res.ok===false)toast('مش قادر أسجل الطلب دلوقتي — الفرع هيتابع معاك على واتساب');
   if(res.ok)clearCart();
-  if(res.ok&&res.order&&res.order.kind==='booking'){go('order');return}
-  setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(txt)},res.ok?300:900);
+  if(res.ok&&res.order&&res.order.order_id){try{localStorage.setItem('mol-wa',JSON.stringify({id:String(res.order.order_id),txt:txt,wa:BRANCH.wa}))}catch(e){}}
+  if(res.ok&&res.order){go('order');return}
+  if(!res.ok)setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(txt)},900);
  };
 }
 function branchCard(k){const b=BRANCHES[k],on=b.key===BRANCH.key;return `<div class="card bcard${on?' sel':''}" style="margin-bottom:10px"><div class="row"><div class="grow"><div class="val">${b.name}</div><div class="sub">${b.sub}</div></div>${on?'<span class="link">الفرع الحالي</span>':`<button class="chg" data-b="${b.key}">اختيار</button>`}</div><div class="phones"><a href="https://wa.me/${b.wa}" class="bwa"><span dir="ltr">${b.wa}</span><em>واتساب الطلبات</em></a>${b.phones.map(p=>`<a href="tel:${p.num}">${p.num}<em>${p.label}</em></a>`).join('')}</div></div>`}

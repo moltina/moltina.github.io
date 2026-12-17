@@ -446,6 +446,10 @@ async function livePanels(){
   rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
   LIVE_ROWS=rows;
   const live=rows.filter(o=>o.status!=='delivered'&&o.status!=='cancelled');
+   const pend=rows.filter(o=>o.status==='pending').length;
+   const chipEl=document.getElementById('pend-chip'), pendN=document.getElementById('pend-n');
+   if(chipEl)chipEl.style.display=pend?'inline-flex':'none';
+   if(pendN)pendN.textContent=String(pend);
   lc.innerHTML=live.length?live.map(o=>{
     const items=(o.items&&o.items.length)?o.items.map(x=>x.qty+'× '+esc(x.name)).join(' · '):esc(String(o.items_text||'').replace(/\n+/g,' · '));
     return '<div class="lrow">'+
@@ -1040,6 +1044,7 @@ body.standalone .no-standalone{display:none!important}
   <header class="bar"><div class="in">
     <img src="https://moltina.github.io/icon-192.png" alt="">
     <div class="t"><b>لوحة تحكم مولتينا</b><span id="upd">—</span></div>
+    <a class="x" id="pend-chip" href="https://moltina.github.io/live/" target="_blank" rel="noopener" style="display:none;background:#fdf1cf;color:#6b4d10;border:1px solid #e2c983;text-decoration:none">طلبات مستنية: <b id="pend-n">0</b></a>
     <button class="x" id="tomenu" style="background:var(--gold);color:#2b2108">المنيو</button>
     <button class="x" id="out">خروج</button>
   </div></header>

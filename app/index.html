@@ -518,7 +518,7 @@ function home(){
  <button class="card zone row" id="hp"><div class="grow"><div class="val" style="font-size:15px">المنيو المطبوع</div><div class="sub">شوف صور المنيو كاملة</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14777a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg></button>
  <h2 class="h">الأقسام</h2>
  <div class="tiles">${SECTIONS.map(s=>`<button class="tile" data-sec="${s.id}"><b>${s.title}</b><span>${s.items.length} صنف</span></button>`).join('')}</div>
- <div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>`;
+ <div class="cred">اعمل أبلكيشن زي ده 😉 · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>`;
  $('#hq').addEventListener('keydown',e=>{if(e.key==='Enter'){q=e.target.value.trim();go('sections')}});
  $('#hq').addEventListener('input',e=>{q=e.target.value.trim()});
  $('#hq').addEventListener('search',e=>{q=e.target.value.trim();if(q)go('sections')});
@@ -828,7 +828,7 @@ function paintOrder(o){
    (done?'<button class="btn" id="oagain">اطلب تاني</button>':'')+
   '</div>'+
   (o.status==='delivered'?rateHTML(o):'')+
-  '<div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
+  '<div class="cred">اعمل أبلكيشن زي ده 😉 · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
  if($('#odepwa'))$('#odepwa').onclick=function(){location.href='https://wa.me/'+(o.wa||BRANCH.wa)+'?text='+encodeURIComponent(depWaText(o,depN))};
  if($('#owa'))$('#owa').onclick=function(){location.href='https://wa.me/'+(o.wa||BRANCH.wa)+'?text='+encodeURIComponent(waTextFor(o))};
  if($('#ogeo'))$('#ogeo').onclick=function(){var b=this;b.disabled=true;b.textContent='بجيب اللوكيشن…';navigator.geolocation.getCurrentPosition(function(p){var la=p.coords.latitude.toFixed(6),ln=p.coords.longitude.toFixed(6);var line='لوكيشن على الخريطة: https://maps.google.com/?q='+la+','+ln;try{var w=JSON.parse(localStorage.getItem('mol-wa')||'null');if(w&&String(w.id)===String(o.order_id)){w.txt=String(w.txt).replace(/\n?لوكيشن على الخريطة:[^\n]*/g,'')+'\n'+line;localStorage.setItem('mol-wa',JSON.stringify(w))}}catch(e){}toast('اللوكيشن اتضاف — اضغط زرار واتساب');paintOrder(o)},function(){b.disabled=false;b.textContent='أضف لوكيشن الخريطة (اختياري)';toast('مفيش لوكيشن، مفيش مشكلة — الطلب زي ما هو')})};
@@ -878,7 +878,7 @@ function trackPage(){
    '<button class="btn" id="tgo">اعرض طلبي</button>'+
   '</div>'+
   '<div id="tres" style="margin-top:12px">'+(TRK.list===null?'':trackListHTML())+'</div>'+
-  '<div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
+  '<div class="cred">اعمل أبلكيشن زي ده 😉 · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
  $('#p-track').onclick=function(ev){
   const c=ev.target.closest('[data-trk]');if(!c)return;
   const o=(TRK.list||[])[Number(c.getAttribute('data-trk'))];if(!o)return;

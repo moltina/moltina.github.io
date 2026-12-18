@@ -796,7 +796,7 @@ window.addEventListener('resize',function(){setTimeout(paintScoot,60)});
 const OST={pending:['مستني الفرع يقبله',0],booked:['الحجز مؤكد',1],preparing:['تحت التجهيز',1],assigned:['مع الطيار',2],on_way:['في الطريق',2],delivered:['وصل',3],cancelled:['ملغي',-1]};
 function paintOrder(o){
  const bk=(o.kind==='booking');
- const st=(bk&&o.status==='pending')?['مستني الفرع يقبله',0]:(OST[o.status]||OST.pending);
+ const st=(o.status==='preparing')?['تم التسجيل',0]:((bk&&o.status==='pending')?['مستني الفرع يقبله',0]:(OST[o.status]||OST.pending));
  const steps=[0,1,2,3].map(function(i){return '<i class="'+(i<st[1]?'done':(i===st[1]?'on':''))+'"></i>'}).join('');
  const list=(o.items&&o.items.length?o.items:[]).map(function(x){return '<div class="line"><span class="q">'+x.qty+'</span><span>'+x.name+'</span><span class="pr">'+fmt((x.price||0)*x.qty)+' ج.م</span></div>'}).join('');
  const open=o.status==='pending';
@@ -821,7 +821,7 @@ function paintOrder(o){
   (open&&!bk?'<div class="warn">طلبك متسجل عندنا. واتساب هيفتح برسالة جاهزة فيها رقم الطلب — <b>ابعت الرسالة للفرع</b> عشان يبدأ التجهيز. لو عدّلت السلة، ابعت تاني وهيتبعت كتعديل على نفس الطلب.</div>':'')+
   (open&&bk?'<div class="warn">الحجز لسه مش متأكد — حوّل العربون على فودافون كاش وابعت صورة التحويل على واتساب، والفرع هيأكد الحجز.</div>':'')+
   (o.status==='booked'?'<div class="warn">الحجز مؤكد ✓ — الفرع هيفضل متابع معاك، وهيبدأ يجهز الحجز قبل الميعاد.</div>':'')+
-  (o.status==='preparing'?'<div class="warn">الفرع قبل طلبك وبدأ يجهزه. بعد كده مفيش تعديل — لو محتاج حاجة كلم الفرع.</div>':'')+
+  (o.status==='preparing'?'<div class="warn">طلبك اتسجل. ابعته على واتساب الفرع دلوقتي، والفرع هيأكد معاك على الواتساب.</div>':'')+
   (o.status!=='delivered'&&o.status!=='cancelled'?'<button class="card pzcard" id="pzopen"><div class="grow"><div class="val">بازل كيكة السحاب</div><div class="sub">وإنت مستني الطلب — كل بازل تخلصه ياخد نقط</div></div><span class="pzpts">العب</span></button>':'')+
   '<div style="margin-top:14px">'+
    ((!done&&o.order_id)?('<button class="btn wa" id="owa">ابعت الطلب على واتساب الفرع</button>'+(waHasGeo(o)?'':'<button class="btn" id="ogeo" style="margin-top:8px">أضف لوكيشن الخريطة (اختياري)</button>')):'')+
